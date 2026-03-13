@@ -172,3 +172,37 @@
 - [x] Testar logs de tentativas de acesso não autorizado
 - [x] Validar filtragem de eventos passados
 - [x] Testar revogação de acessoecedores
+
+## Módulo de Veículos e Importação em Lote Aprimorada
+
+### Fase 1: Banco de Dados
+- [x] Criar tabela `vehicles` (id, placa, modelo, marca, cor, ano, supplier_id, ativo, createdAt)
+- [x] Criar tabela `event_vehicles` (id, event_id, vehicle_id, driver_name, driver_cpf, notes, status, createdAt)
+- [x] Adicionar índices para consultas por evento e fornecedor
+
+### Fase 2: Backend
+- [x] Criar helpers de veículos em db.ts (CRUD + listagem por evento)
+- [x] Criar vehiclesRouter com procedures de CRUD e vinculação a evento
+- [x] Adicionar importação em lote de veículos (Excel/CSV)
+- [x] Gerar template Excel para veículos
+- [x] Atualizar template Excel de pessoas com campo evento opcional
+- [x] Registrar logs de auditoria para veículos
+
+### Fase 3: Frontend
+- [x] Criar página Vehicles.tsx com listagem e formulário modal
+- [ ] Adicionar aba/seção de veículos na página de eventos
+- [ ] Criar componente VehicleForm.tsx
+- [x] Integrar importação em lote de veículos na página de eventos
+- [x] Adicionar menu "Veículos" na sidebar
+
+### Fase 4: Templates Excel e Importação
+- [x] Template Excel de pessoas com colunas obrigatórias e validação
+- [x] Template Excel de veículos com colunas obrigatórias e validação
+- [x] Importação em lote de pessoas direto no evento (sem cadastro prévio)
+- [x] Importação em lote de veículos direto no evento
+- [x] Preview de dados antes de confirmar importação
+
+### Fase 5: Testes
+- [x] Testes de CRUD de veículos
+- [x] Testes de vinculação veículo-evento
+- [x] Testes de importação em lote de veículos

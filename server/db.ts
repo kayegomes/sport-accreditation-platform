@@ -13,7 +13,9 @@ import {
   notifications, InsertNotification,
   batchImports, InsertBatchImport,
   exports as exportsTable, InsertExport,
-  eventSuppliers, InsertEventSupplier
+  eventSuppliers, InsertEventSupplier,
+  vehicles, InsertVehicle,
+  eventVehicles, InsertEventVehicle
 } from "../drizzle/schema";
 import { ENV } from './_core/env';
 
@@ -586,6 +588,10 @@ export async function updateBatchImport(id: number, data: Partial<InsertBatchImp
 export async function getBatchImportsBySupplier(supplierId: number) {
   const db = await getDb();
   if (!db) return [];
+  // supplierId=0 means fetch all (admin)
+  if (supplierId === 0) {
+    return await db.select().from(batchImports).orderBy(desc(batchImports.createdAt));
+  }
   return await db.select().from(batchImports)
     .where(eq(batchImports.supplierId, supplierId))
     .orderBy(desc(batchImports.createdAt));
@@ -773,4 +779,154 @@ export async function getAccessibleEvents(userId: number, includePast: boolean =
     .from(events)
     .where(and(...conditions))
     .orderBy(desc(events.eventDate));
+}
+
+// ============================================================================
+// VEHICLES
+// ============================================================================
+
+
+export async function getVehicles(supplierId?: number, includeInactive = false) {
+  const db = await getDb();
+  if (!db) return [];
+
+  const conditions: ReturnType<typeof eq>[] = [];
+  if (supplierId) conditions.push(eq(vehicles.supplierId, supplierId));
+  if (!includeInactive) conditions.push(eq(vehicles.active, true));
+
+  return await db.select({
+    id: vehicles.id,
+    supplierId: vehicles.supplierId,
+    plate: vehicles.plate,
+    model: vehicles.model,
+    brand: vehicles.brand,
+    color: vehicles.color,
+    year: vehicles.year,
+    notes: vehicles.notes,
+    active: vehicles.active,
+    createdAt: vehicles.createdAt,
+    updatedAt: vehicles.updatedAt,
+    supplierName: suppliers.name,
+  })
+    .from(vehicles)
+    .leftJoin(suppliers, eq(vehicles.supplierId, suppliers.id))
+    .where(conditions.length > 0 ? and(...conditions) : undefined)
+    .orderBy(vehicles.plate);
+}
+
+export async function getVehicleById(id: number) {
+  const db = await getDb();
+  if (!db) return undefined;
+
+  const result = await db.select({
+    id: vehicles.id,
+    supplierId: vehicles.supplierId,
+    plate: vehicles.plate,
+    model: vehicles.model,
+    brand: vehicles.brand,
+    color: vehicles.color,
+    year: vehicles.year,
+    notes: vehicles.notes,
+    active: vehicles.active,
+    createdAt: vehicles.createdAt,
+    updatedAt: vehicles.updatedAt,
+    supplierName: suppliers.name,
+  })
+    .from(vehicles)
+    .leftJoin(suppliers, eq(vehicles.supplierId, suppliers.id))
+    .where(eq(vehicles.id, id))
+    .limit(1);
+
+  return result[0];
+}
+
+export async function createVehicle(data: InsertVehicle) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+
+  const [result] = await db.insert(vehicles).values(data);
+  return (result as { insertId: number }).insertId;
+}
+
+export async function updateVehicle(id: number, data: Partial<InsertVehicle>) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+
+  await db.update(vehicles).set(data).where(eq(vehicles.id, id));
+}
+
+export async function deleteVehicle(id: number) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+
+  await db.update(vehicles).set({ active: false }).where(eq(vehicles.id, id));
+}
+
+// ============================================================================
+// EVENT VEHICLES
+// ============================================================================
+
+export async function getEventVehicles(eventId: number) {
+  const db = await getDb();
+  if (!db) return [];
+
+  return await db.select({
+    id: eventVehicles.id,
+    eventId: eventVehicles.eventId,
+    vehicleId: eventVehicles.vehicleId,
+    driverName: eventVehicles.driverName,
+    driverCpf: eventVehicles.driverCpf,
+    status: eventVehicles.status,
+    notes: eventVehicles.notes,
+    createdBy: eventVehicles.createdBy,
+    createdAt: eventVehicles.createdAt,
+    updatedAt: eventVehicles.updatedAt,
+    plate: vehicles.plate,
+    model: vehicles.model,
+    brand: vehicles.brand,
+    color: vehicles.color,
+    year: vehicles.year,
+    supplierId: vehicles.supplierId,
+    supplierName: suppliers.name,
+  })
+    .from(eventVehicles)
+    .innerJoin(vehicles, eq(eventVehicles.vehicleId, vehicles.id))
+    .leftJoin(suppliers, eq(vehicles.supplierId, suppliers.id))
+    .where(eq(eventVehicles.eventId, eventId))
+    .orderBy(vehicles.plate);
+}
+
+export async function addVehicleToEvent(data: InsertEventVehicle) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+
+  // Check if vehicle is already in this event
+  const existing = await db.select()
+    .from(eventVehicles)
+    .where(and(
+      eq(eventVehicles.eventId, data.eventId),
+      eq(eventVehicles.vehicleId, data.vehicleId)
+    ))
+    .limit(1);
+
+  if (existing.length > 0) {
+    throw new Error("Veículo já credenciado neste evento");
+  }
+
+  const [result] = await db.insert(eventVehicles).values(data);
+  return (result as { insertId: number }).insertId;
+}
+
+export async function updateEventVehicle(id: number, data: Partial<InsertEventVehicle>) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+
+  await db.update(eventVehicles).set(data).where(eq(eventVehicles.id, id));
+}
+
+export async function removeVehicleFromEvent(id: number) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+
+  await db.delete(eventVehicles).where(eq(eventVehicles.id, id));
 }

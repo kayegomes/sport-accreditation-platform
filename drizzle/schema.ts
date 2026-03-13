@@ -297,6 +297,60 @@ export type Export = typeof exports.$inferSelect;
 export type InsertExport = typeof exports.$inferInsert;
 
 // ============================================================================
+// VEÍCULOS
+// ============================================================================
+
+export const vehicles = mysqlTable("vehicles", {
+  id: int("id").autoincrement().primaryKey(),
+  supplierId: int("supplierId").notNull(),
+  plate: varchar("plate", { length: 10 }).notNull(), // Placa do veículo
+  model: varchar("model", { length: 100 }).notNull(), // Modelo (ex: Corolla)
+  brand: varchar("brand", { length: 100 }),            // Marca (ex: Toyota)
+  color: varchar("color", { length: 50 }),             // Cor
+  year: int("year"),                                   // Ano
+  notes: text("notes"),
+  active: boolean("active").default(true).notNull(),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+}, (table) => ({
+  supplierIdx: index("supplier_idx").on(table.supplierId),
+  plateIdx: index("plate_idx").on(table.plate),
+}));
+
+export type Vehicle = typeof vehicles.$inferSelect;
+export type InsertVehicle = typeof vehicles.$inferInsert;
+
+// ============================================================================
+// VEÍCULOS POR EVENTO (Credenciamento de Veículos)
+// ============================================================================
+
+export const eventVehicles = mysqlTable("event_vehicles", {
+  id: int("id").autoincrement().primaryKey(),
+  eventId: int("eventId").notNull(),
+  vehicleId: int("vehicleId").notNull(),
+  driverName: varchar("driverName", { length: 255 }), // Nome do motorista
+  driverCpf: varchar("driverCpf", { length: 14 }),    // CPF do motorista
+  status: mysqlEnum("status", [
+    "pendente",
+    "aprovado",
+    "rejeitado",
+    "credenciado"
+  ]).default("pendente").notNull(),
+  notes: text("notes"),
+  createdBy: int("createdBy").notNull(),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+}, (table) => ({
+  eventVehicleIdx: index("event_vehicle_idx").on(table.eventId, table.vehicleId),
+  eventIdx: index("event_idx").on(table.eventId),
+  vehicleIdx: index("vehicle_idx").on(table.vehicleId),
+  statusIdx: index("status_idx").on(table.status),
+}));
+
+export type EventVehicle = typeof eventVehicles.$inferSelect;
+export type InsertEventVehicle = typeof eventVehicles.$inferInsert;
+
+// ============================================================================
 // VÍNCULOS EVENTO-FORNECEDOR (Controle de Acesso)
 // ============================================================================
 

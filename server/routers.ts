@@ -7,6 +7,7 @@ import { publicProcedure, protectedProcedure, router } from "./_core/trpc";
 import * as db from "./db";
 import { exportRouter, batchImportRouter } from "./exportRouters";
 import { eventSupplierRouter } from "./eventSupplierRouter";
+import { vehiclesRouter } from "./vehiclesRouter";
 
 // ============================================================================
 // MIDDLEWARE: Role-based Access Control
@@ -58,6 +59,7 @@ async function logAction(
 export const appRouter = router({
   system: systemRouter,
   eventSuppliers: eventSupplierRouter,
+  vehicles: vehiclesRouter,
   
   auth: router({
     me: publicProcedure.query(opts => opts.ctx.user),

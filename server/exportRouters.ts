@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { protectedProcedure, router } from "./_core/trpc";
 import * as db from "./db";
-import { generateCollaboratorsExcel, generateAccreditationsExcel, parseCollaboratorsExcel } from "./excelExport";
+import { generateCollaboratorsExcel, generateAccreditationsExcel, parseCollaboratorsExcel, generateCollaboratorsTemplate } from "./excelExport";
 import { storagePut } from "./storage";
 
 /**
@@ -278,6 +278,14 @@ export const exportRouter = router({
       });
 
       return { url, fileName };
+    }),
+
+  /**
+   * Download collaborators import template
+   */
+  downloadCollaboratorsTemplate: protectedProcedure
+    .mutation(async () => {
+      return await generateCollaboratorsTemplate();
     }),
 
   /**

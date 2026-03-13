@@ -15,6 +15,7 @@ import AuditLogs from "./pages/AuditLogs";
 import PublicConsultation from "./pages/PublicConsultation";
 import Reports from "./pages/Reports";
 import EventAccess from "./pages/EventAccess";
+import Vehicles from "./pages/Vehicles";
 
 function Router() {
   return (
@@ -74,6 +75,12 @@ function Router() {
       <Route path="/acesso-eventos">
         <DashboardLayout>
           <EventAccess />
+        </DashboardLayout>
+      </Route>
+      
+      <Route path="/veiculos">
+        <DashboardLayout>
+          <Vehicles />
         </DashboardLayout>
       </Route>
       

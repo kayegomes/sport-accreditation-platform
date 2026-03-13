@@ -4,7 +4,7 @@ import { trpc } from "@/lib/trpc";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Plus, Edit, Trash2, User } from "lucide-react";
+import { Plus, Edit, Trash2, User, Upload, FileSpreadsheet } from "lucide-react";
 import { toast } from "sonner";
 import { CollaboratorForm } from "@/components/CollaboratorForm";
 
@@ -32,6 +32,66 @@ export default function Collaborators() {
     }
   };
 
+  const [batchImportOpen, setBatchImportOpen] = useState(false);
+  const [batchFile, setBatchFile] = useState<File | null>(null);
+  const [batchStep, setBatchStep] = useState<"upload" | "preview" | "done">("upload");
+  const [batchImportId, setBatchImportId] = useState<number | null>(null);
+
+  const downloadTemplateMutation = trpc.exports.downloadCollaboratorsTemplate.useMutation({
+    onSuccess: (data) => {
+      window.open(data.url, "_blank");
+      toast.success("Template baixado com sucesso!");
+    },
+    onError: (err) => toast.error(err.message),
+  });
+
+  const uploadBatchMutation = trpc.batchImports.uploadBatchFile.useMutation({
+    onSuccess: (data: any) => {
+      setBatchImportId(data.batchImportId);
+      setBatchStep("preview");
+      toast.success("Arquivo carregado! Revise os dados antes de importar.");
+    },
+    onError: (err: any) => toast.error(err.message),
+  });
+
+  const processBatchMutation = trpc.batchImports.processBatchImport.useMutation({
+    onSuccess: (data: any) => {
+      setBatchStep("done");
+      utils.collaborators.list.invalidate();
+      if (data.success) {
+        toast.success(`Importação concluída! ${data.successRows} colaboradores importados.`);
+      } else {
+        toast.warning(`Importação parcial: ${data.successRows} sucesso, ${data.errorRows} erros.`);
+      }
+    },
+    onError: (err: any) => toast.error(err.message),
+  });
+
+  async function handleBatchUpload() {
+    if (!batchFile) return;
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      const base64 = (e.target?.result as string).split(",")[1];
+      uploadBatchMutation.mutate({
+        fileBuffer: base64,
+        fileName: batchFile.name,
+      });
+    };
+    reader.readAsDataURL(batchFile);
+  }
+
+  function handleBatchConfirm() {
+    if (!batchImportId) return;
+    processBatchMutation.mutate({ batchImportId });
+  }
+
+  function resetBatchImport() {
+    setBatchFile(null);
+    setBatchStep("upload");
+    setBatchImportId(null);
+    setBatchImportOpen(false);
+  }
+
   if (isLoading) {
     return (
       <div className="space-y-6">
@@ -53,13 +113,32 @@ export default function Collaborators() {
           </p>
         </div>
         {(user?.role === 'admin' || user?.role === 'fornecedor') && (
-          <Button onClick={() => {
-            setSelectedCollaborator(null);
-            setFormOpen(true);
-          }}>
-            <Plus className="mr-2 h-4 w-4" />
-            Novo Colaborador
-          </Button>
+          <div className="flex items-center gap-2">
+            <Button
+              variant="outline"
+              onClick={() => downloadTemplateMutation.mutate()}
+              disabled={downloadTemplateMutation.isPending}
+              className="gap-2"
+            >
+              <FileSpreadsheet className="h-4 w-4" />
+              Template Excel
+            </Button>
+            <Button
+              variant="outline"
+              onClick={() => setBatchImportOpen(true)}
+              className="gap-2"
+            >
+              <Upload className="h-4 w-4" />
+              Importar Lote
+            </Button>
+            <Button onClick={() => {
+              setSelectedCollaborator(null);
+              setFormOpen(true);
+            }}>
+              <Plus className="mr-2 h-4 w-4" />
+              Novo Colaborador
+            </Button>
+          </div>
         )}
       </div>
 
@@ -154,6 +233,99 @@ export default function Collaborators() {
         onOpenChange={setFormOpen}
         collaborator={selectedCollaborator}
       />
+
+      {/* Batch Import Modal */}
+      {batchImportOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
+          <div className="bg-background rounded-lg shadow-xl p-6 w-full max-w-lg mx-4">
+            <h2 className="text-lg font-semibold mb-4 flex items-center gap-2">
+              <Upload className="h-5 w-5 text-primary" />
+              Importar Colaboradores em Lote
+            </h2>
+
+            {batchStep === "upload" && (
+              <div className="space-y-4">
+                <p className="text-sm text-muted-foreground">
+                  Faça upload de uma planilha Excel (.xlsx) com os dados dos colaboradores.
+                  Use o botão <strong>Template Excel</strong> para baixar o modelo correto.
+                </p>
+                <div
+                  className="border-2 border-dashed border-border rounded-lg p-8 text-center cursor-pointer hover:border-primary transition-colors"
+                  onDragOver={(e) => e.preventDefault()}
+                  onDrop={(e) => {
+                    e.preventDefault();
+                    const file = e.dataTransfer.files[0];
+                    if (file) setBatchFile(file);
+                  }}
+                  onClick={() => document.getElementById("collab-batch-input")?.click()}
+                >
+                  <FileSpreadsheet className="h-10 w-10 text-muted-foreground mx-auto mb-2" />
+                  {batchFile ? (
+                    <div>
+                      <p className="font-medium text-foreground">{batchFile.name}</p>
+                      <p className="text-sm text-muted-foreground">{(batchFile.size / 1024).toFixed(1)} KB</p>
+                    </div>
+                  ) : (
+                    <div>
+                      <p className="font-medium">Arraste o arquivo aqui ou clique para selecionar</p>
+                      <p className="text-sm text-muted-foreground mt-1">Apenas arquivos .xlsx</p>
+                    </div>
+                  )}
+                  <input
+                    id="collab-batch-input"
+                    type="file"
+                    accept=".xlsx"
+                    className="hidden"
+                    onChange={(e) => { const f = e.target.files?.[0]; if (f) setBatchFile(f); }}
+                  />
+                </div>
+                <div className="flex justify-end gap-2">
+                  <Button variant="outline" onClick={resetBatchImport}>Cancelar</Button>
+                  <Button
+                    onClick={handleBatchUpload}
+                    disabled={!batchFile || uploadBatchMutation.isPending}
+                  >
+                    {uploadBatchMutation.isPending ? "Carregando..." : "Próximo"}
+                  </Button>
+                </div>
+              </div>
+            )}
+
+            {batchStep === "preview" && (
+              <div className="space-y-4">
+                <div className="rounded-lg bg-muted p-4">
+                  <p className="text-sm font-medium">Arquivo carregado com sucesso!</p>
+                  <p className="text-sm text-muted-foreground mt-1">
+                    Clique em <strong>Confirmar Importação</strong> para processar os colaboradores.
+                  </p>
+                </div>
+                <div className="flex justify-end gap-2">
+                  <Button variant="outline" onClick={() => setBatchStep("upload")}>Voltar</Button>
+                  <Button
+                    onClick={handleBatchConfirm}
+                    disabled={processBatchMutation.isPending}
+                  >
+                    {processBatchMutation.isPending ? "Importando..." : "Confirmar Importação"}
+                  </Button>
+                </div>
+              </div>
+            )}
+
+            {batchStep === "done" && (
+              <div className="space-y-4 text-center">
+                <div className="rounded-full bg-green-100 p-4 w-16 h-16 mx-auto flex items-center justify-center">
+                  <User className="h-8 w-8 text-green-600" />
+                </div>
+                <p className="font-medium text-lg">Importação Concluída!</p>
+                <p className="text-sm text-muted-foreground">Os colaboradores foram importados com sucesso.</p>
+                <div className="flex justify-end">
+                  <Button onClick={resetBatchImport}>Fechar</Button>
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
     </div>
   );
 }
