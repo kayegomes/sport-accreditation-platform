@@ -206,3 +206,12 @@
 - [x] Testes de CRUD de veículos
 - [x] Testes de vinculação veículo-evento
 - [x] Testes de importação em lote de veículos
+
+## Melhoria: Veículos na Aba de Credenciamentos
+
+- [x] Adicionar abas "Colaboradores" e "Veículos" na página de Credenciamentos
+- [x] Listar veículos do fornecedor disponíveis para vincular ao evento
+- [x] Mostrar veículos já vinculados ao evento com status e motorista
+- [x] Permitir vincular/desvincular veículos do evento
+- [x] Exibir placa, modelo, cor e nome do motorista na listagem
+- [x] Busca/filtro de veículos por placa ou modelo

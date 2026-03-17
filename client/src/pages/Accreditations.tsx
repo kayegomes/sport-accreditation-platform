@@ -6,19 +6,32 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Checkbox } from "@/components/ui/checkbox";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
 import { trpc } from "@/lib/trpc";
 import { useState, useMemo } from "react";
 import { toast } from "sonner";
-import { Search, UserPlus, X, AlertCircle } from "lucide-react";
+import { Search, UserPlus, X, AlertCircle, Car, Plus } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 
 export default function Accreditations() {
   const { user, loading: authLoading } = useAuth();
   const [selectedEventId, setSelectedEventId] = useState<number | null>(null);
+
+  // Collaborators state
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedCollaborators, setSelectedCollaborators] = useState<number[]>([]);
   const [showConfirmDialog, setShowConfirmDialog] = useState(false);
+
+  // Vehicles state
+  const [vehicleSearchTerm, setVehicleSearchTerm] = useState("");
+  const [showAddVehicleDialog, setShowAddVehicleDialog] = useState(false);
+  const [selectedVehicleId, setSelectedVehicleId] = useState<number | null>(null);
+  const [vehicleDriverName, setVehicleDriverName] = useState("");
+  const [vehicleDriverCpf, setVehicleDriverCpf] = useState("");
+  const [vehicleNotes, setVehicleNotes] = useState("");
 
   // Fetch data
   const { data: events } = trpc.events.list.useQuery(undefined, { enabled: !authLoading });
@@ -33,7 +46,17 @@ export default function Accreditations() {
     { enabled: !!selectedEventId }
   );
 
-  // Mutations
+  // Vehicles data
+  const { data: myVehicles } = trpc.vehicles.list.useQuery(
+    { supplierId: user?.supplierId ?? undefined },
+    { enabled: !authLoading && !!user }
+  );
+  const { data: eventVehicles, refetch: refetchEventVehicles } = trpc.vehicles.listByEvent.useQuery(
+    { eventId: selectedEventId! },
+    { enabled: !!selectedEventId }
+  );
+
+  // Mutations - Collaborators
   const createAccreditation = trpc.accreditations.create.useMutation({
     onSuccess: () => {
       toast.success("Credenciamento realizado com sucesso!");
@@ -56,33 +79,66 @@ export default function Accreditations() {
     },
   });
 
+  // Mutations - Vehicles
+  const addVehicleToEvent = trpc.vehicles.addToEvent.useMutation({
+    onSuccess: () => {
+      toast.success("Veículo vinculado ao evento com sucesso!");
+      refetchEventVehicles();
+      setShowAddVehicleDialog(false);
+      setSelectedVehicleId(null);
+      setVehicleDriverName("");
+      setVehicleDriverCpf("");
+      setVehicleNotes("");
+    },
+    onError: (error) => {
+      toast.error(error.message || "Erro ao vincular veículo");
+    },
+  });
+
+  const removeVehicleFromEvent = trpc.vehicles.removeFromEvent.useMutation({
+    onSuccess: () => {
+      toast.success("Veículo removido do evento com sucesso!");
+      refetchEventVehicles();
+    },
+    onError: (error) => {
+      toast.error(error.message || "Erro ao remover veículo");
+    },
+  });
+
   // Get selected event
   const selectedEvent = events?.find(e => e.id === selectedEventId);
 
-  // Filter collaborators
+  // Filter collaborators - exclude already accredited
   const filteredCollaborators = useMemo(() => {
     if (!collaborators) return [];
-    
-    // Filter by search term
-    let filtered = collaborators.filter(c => 
-      c.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      c.cpf.includes(searchTerm) ||
-      c.email.toLowerCase().includes(searchTerm.toLowerCase())
-    );
-
-    // Filter out already accredited
     const accreditedIds = new Set(accreditations?.map(a => a.collaboratorId) || []);
-    filtered = filtered.filter(c => !accreditedIds.has(c.id));
-
-    return filtered;
+    return collaborators.filter(c =>
+      !accreditedIds.has(c.id) && (
+        c.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        c.cpf.includes(searchTerm) ||
+        (c.email ?? "").toLowerCase().includes(searchTerm.toLowerCase())
+      )
+    );
   }, [collaborators, searchTerm, accreditations]);
+
+  // Filter vehicles - exclude already added to event
+  const filteredVehicles = useMemo(() => {
+    if (!myVehicles) return [];
+    const addedVehicleIds = new Set(eventVehicles?.map((ev: any) => ev.vehicleId) || []);
+    return myVehicles.filter((v: any) =>
+      v.active !== false &&
+      !addedVehicleIds.has(v.id) && (
+        v.plate.toLowerCase().includes(vehicleSearchTerm.toLowerCase()) ||
+        v.model.toLowerCase().includes(vehicleSearchTerm.toLowerCase()) ||
+        (v.brand ?? "").toLowerCase().includes(vehicleSearchTerm.toLowerCase())
+      )
+    );
+  }, [myVehicles, vehicleSearchTerm, eventVehicles]);
 
   // Calculate function usage
   const functionUsage = useMemo(() => {
     if (!accreditations || !functionLimits) return {};
-    
     const usage: Record<number, { current: number; max: number; name: string }> = {};
-    
     functionLimits.forEach(limit => {
       const func = jobFunctions?.find(f => f.id === limit.jobFunctionId);
       usage[limit.jobFunctionId] = {
@@ -91,18 +147,15 @@ export default function Accreditations() {
         name: func?.name || "Desconhecida",
       };
     });
-    
     return usage;
   }, [accreditations, functionLimits, jobFunctions]);
 
-  // Check if can add more for a function
   const canAddFunction = (functionId: number | null) => {
     if (!functionId || !functionUsage[functionId]) return true;
     const { current, max } = functionUsage[functionId];
     return current < max;
   };
 
-  // Handle credential
   const handleCredential = () => {
     if (!selectedEventId || selectedCollaborators.length === 0) return;
     setShowConfirmDialog(true);
@@ -110,17 +163,36 @@ export default function Accreditations() {
 
   const confirmCredential = () => {
     if (!selectedEventId) return;
-    
     selectedCollaborators.forEach(collabId => {
       const collab = collaborators?.find(c => c.id === collabId);
       if (!collab) return;
-      
       createAccreditation.mutate({
         eventId: selectedEventId,
         collaboratorId: collabId,
         jobFunctionId: collab.defaultJobFunctionId ?? 0,
       });
     });
+  };
+
+  const handleAddVehicle = () => {
+    if (!selectedEventId || !selectedVehicleId) return;
+    addVehicleToEvent.mutate({
+      eventId: selectedEventId,
+      vehicleId: selectedVehicleId,
+      driverName: vehicleDriverName || undefined,
+      driverCpf: vehicleDriverCpf || undefined,
+      notes: vehicleNotes || undefined,
+    });
+  };
+
+  const getStatusBadge = (status: string) => {
+    const variants: Record<string, "default" | "secondary" | "destructive" | "outline"> = {
+      aprovado: "default",
+      credenciado: "default",
+      pendente: "secondary",
+      rejeitado: "destructive",
+    };
+    return <Badge variant={variants[status] ?? "outline"}>{status}</Badge>;
   };
 
   if (authLoading) {
@@ -138,9 +210,7 @@ export default function Accreditations() {
       <DashboardLayout>
         <Alert>
           <AlertCircle className="h-4 w-4" />
-          <AlertDescription>
-            Você não tem permissão para acessar esta página.
-          </AlertDescription>
+          <AlertDescription>Você não tem permissão para acessar esta página.</AlertDescription>
         </Alert>
       </DashboardLayout>
     );
@@ -152,7 +222,7 @@ export default function Accreditations() {
         <div>
           <h1 className="text-3xl font-bold">Credenciamentos</h1>
           <p className="text-muted-foreground">
-            Vincule colaboradores a eventos esportivos
+            Vincule colaboradores e veículos a eventos esportivos
           </p>
         </div>
 
@@ -170,7 +240,7 @@ export default function Accreditations() {
               <SelectContent>
                 {events?.filter(e => e.status === "aberto").map(event => (
                   <SelectItem key={event.id} value={event.id.toString()}>
-                    {event.name} - {new Date(event.eventDate).toLocaleDateString("pt-BR")}
+                    {event.name} — {new Date(event.eventDate).toLocaleDateString("pt-BR")}
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -193,7 +263,6 @@ export default function Accreditations() {
                       const percentage = (data.current / data.max) * 100;
                       const isNearLimit = percentage >= 80;
                       const isFull = percentage >= 100;
-                      
                       return (
                         <div key={funcId} className="p-4 border rounded-lg">
                           <div className="flex items-center justify-between mb-2">
@@ -203,10 +272,8 @@ export default function Accreditations() {
                             </Badge>
                           </div>
                           <div className="w-full bg-secondary h-2 rounded-full overflow-hidden">
-                            <div 
-                              className={`h-full transition-all ${
-                                isFull ? "bg-destructive" : isNearLimit ? "bg-yellow-500" : "bg-primary"
-                              }`}
+                            <div
+                              className={`h-full transition-all ${isFull ? "bg-destructive" : isNearLimit ? "bg-yellow-500" : "bg-primary"}`}
                               style={{ width: `${Math.min(percentage, 100)}%` }}
                             />
                           </div>
@@ -218,152 +285,279 @@ export default function Accreditations() {
               </Card>
             )}
 
-            {/* Collaborator Selection */}
-            <Card>
-              <CardHeader>
-                <div className="flex items-center justify-between">
-                  <div>
-                    <CardTitle>Adicionar Colaboradores</CardTitle>
-                    <CardDescription>
-                      Selecione os colaboradores para credenciar ({selectedCollaborators.length} selecionados)
-                    </CardDescription>
-                  </div>
-                  {selectedCollaborators.length > 0 && (
-                    <Button onClick={handleCredential}>
-                      <UserPlus className="mr-2 h-4 w-4" />
-                      Credenciar Selecionados
-                    </Button>
+            {/* Tabs: Colaboradores | Veículos */}
+            <Tabs defaultValue="colaboradores">
+              <TabsList className="mb-4">
+                <TabsTrigger value="colaboradores" className="flex items-center gap-2">
+                  <UserPlus className="h-4 w-4" />
+                  Colaboradores
+                  {accreditations && accreditations.length > 0 && (
+                    <Badge variant="secondary" className="ml-1">{accreditations.length}</Badge>
                   )}
-                </div>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                <div className="relative">
-                  <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                  <Input
-                    placeholder="Buscar por nome, CPF ou email..."
-                    value={searchTerm}
-                    onChange={(e) => setSearchTerm(e.target.value)}
-                    className="pl-10"
-                  />
-                </div>
+                </TabsTrigger>
+                <TabsTrigger value="veiculos" className="flex items-center gap-2">
+                  <Car className="h-4 w-4" />
+                  Veículos
+                  {eventVehicles && eventVehicles.length > 0 && (
+                    <Badge variant="secondary" className="ml-1">{eventVehicles.length}</Badge>
+                  )}
+                </TabsTrigger>
+              </TabsList>
 
-                <div className="space-y-2 max-h-96 overflow-y-auto">
-                  {filteredCollaborators.length === 0 ? (
-                    <div className="text-center py-8 text-muted-foreground">
-                      Nenhum colaborador disponível para credenciamento
+              {/* ── ABA COLABORADORES ── */}
+              <TabsContent value="colaboradores" className="space-y-4">
+                {/* Add Collaborators */}
+                <Card>
+                  <CardHeader>
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <CardTitle>Adicionar Colaboradores</CardTitle>
+                        <CardDescription>
+                          Selecione os colaboradores para credenciar ({selectedCollaborators.length} selecionados)
+                        </CardDescription>
+                      </div>
+                      {selectedCollaborators.length > 0 && (
+                        <Button onClick={handleCredential}>
+                          <UserPlus className="mr-2 h-4 w-4" />
+                          Credenciar Selecionados
+                        </Button>
+                      )}
                     </div>
-                  ) : (
-                    filteredCollaborators.map(collab => {
-                      const func = jobFunctions?.find(f => f.id === collab.defaultJobFunctionId);
-                      const canAdd = canAddFunction(collab.defaultJobFunctionId);
-                      
-                      return (
-                        <div 
-                          key={collab.id} 
-                          className={`flex items-center gap-4 p-3 border rounded-lg ${
-                            !canAdd ? "opacity-50 bg-muted" : "hover:bg-accent cursor-pointer"
-                          }`}
-                          onClick={() => {
-                            if (!canAdd) return;
-                            setSelectedCollaborators(prev => 
-                              prev.includes(collab.id) 
-                                ? prev.filter(id => id !== collab.id)
-                                : [...prev, collab.id]
-                            );
-                          }}
-                        >
-                          <Checkbox 
-                            checked={selectedCollaborators.includes(collab.id)}
-                            disabled={!canAdd}
-                            onCheckedChange={(checked) => {
-                              if (!canAdd) return;
-                              setSelectedCollaborators(prev => 
-                                checked 
-                                  ? [...prev, collab.id]
-                                  : prev.filter(id => id !== collab.id)
-                              );
-                            }}
-                          />
-                          <div className="flex-1">
-                            <div className="font-medium">{collab.name}</div>
-                            <div className="text-sm text-muted-foreground">
-                              CPF: {collab.cpf} • {collab.email}
-                            </div>
-                          </div>
-                          {func && (
-                            <Badge variant={canAdd ? "outline" : "secondary"}>
-                              {func.name}
-                              {!canAdd && " (Limite atingido)"}
-                            </Badge>
-                          )}
+                  </CardHeader>
+                  <CardContent className="space-y-4">
+                    <div className="relative">
+                      <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                      <Input
+                        placeholder="Buscar por nome, CPF ou email..."
+                        value={searchTerm}
+                        onChange={(e) => setSearchTerm(e.target.value)}
+                        className="pl-10"
+                      />
+                    </div>
+                    <div className="space-y-2 max-h-80 overflow-y-auto">
+                      {filteredCollaborators.length === 0 ? (
+                        <div className="text-center py-8 text-muted-foreground">
+                          Nenhum colaborador disponível para credenciamento
                         </div>
-                      );
-                    })
-                  )}
-                </div>
-              </CardContent>
-            </Card>
-
-            {/* Already Accredited */}
-            <Card>
-              <CardHeader>
-                <CardTitle>Colaboradores Credenciados</CardTitle>
-                <CardDescription>
-                  {accreditations?.length || 0} colaboradores credenciados neste evento
-                </CardDescription>
-              </CardHeader>
-              <CardContent>
-                <div className="space-y-2">
-                  {!accreditations || accreditations.length === 0 ? (
-                    <div className="text-center py-8 text-muted-foreground">
-                      Nenhum colaborador credenciado ainda
-                    </div>
-                  ) : (
-                    accreditations.map(accred => {
-                      const collab = collaborators?.find(c => c.id === accred.collaboratorId);
-                      const func = jobFunctions?.find(f => f.id === accred.jobFunctionId);
-                      
-                      if (!collab) return null;
-                      
-                      return (
-                        <div key={accred.id} className="flex items-center gap-4 p-3 border rounded-lg">
-                          <div className="flex-1">
-                            <div className="font-medium">{collab.name}</div>
-                            <div className="text-sm text-muted-foreground">
-                              CPF: {collab.cpf}
-                            </div>
-                          </div>
-                          {func && <Badge variant="outline">{func.name}</Badge>}
-                          <Badge variant={
-                            accred.status === "aprovado" ? "default" : 
-                            accred.status === "pendente" ? "secondary" : "destructive"
-                          }>
-                            {accred.status}
-                          </Badge>
-                          {user?.role === "admin" && (
-                            <Button
-                              variant="ghost"
-                              size="sm"
+                      ) : (
+                        filteredCollaborators.map(collab => {
+                          const func = jobFunctions?.find(f => f.id === collab.defaultJobFunctionId);
+                          const canAdd = canAddFunction(collab.defaultJobFunctionId);
+                          return (
+                            <div
+                              key={collab.id}
+                              className={`flex items-center gap-4 p-3 border rounded-lg ${!canAdd ? "opacity-50 bg-muted" : "hover:bg-accent cursor-pointer"}`}
                               onClick={() => {
-                                if (confirm("Deseja remover este credenciamento?")) {
-                                  removeAccreditation.mutate({ id: accred.id });
-                                }
+                                if (!canAdd) return;
+                                setSelectedCollaborators(prev =>
+                                  prev.includes(collab.id) ? prev.filter(id => id !== collab.id) : [...prev, collab.id]
+                                );
                               }}
                             >
-                              <X className="h-4 w-4" />
-                            </Button>
-                          )}
+                              <Checkbox
+                                checked={selectedCollaborators.includes(collab.id)}
+                                disabled={!canAdd}
+                                onCheckedChange={(checked) => {
+                                  if (!canAdd) return;
+                                  setSelectedCollaborators(prev =>
+                                    checked ? [...prev, collab.id] : prev.filter(id => id !== collab.id)
+                                  );
+                                }}
+                              />
+                              <div className="flex-1">
+                                <div className="font-medium">{collab.name}</div>
+                                <div className="text-sm text-muted-foreground">
+                                  CPF: {collab.cpf} • {collab.email}
+                                </div>
+                              </div>
+                              {func && (
+                                <Badge variant={canAdd ? "outline" : "secondary"}>
+                                  {func.name}{!canAdd && " (Limite atingido)"}
+                                </Badge>
+                              )}
+                            </div>
+                          );
+                        })
+                      )}
+                    </div>
+                  </CardContent>
+                </Card>
+
+                {/* Accredited Collaborators */}
+                <Card>
+                  <CardHeader>
+                    <CardTitle>Colaboradores Credenciados</CardTitle>
+                    <CardDescription>
+                      {accreditations?.length || 0} colaboradores credenciados neste evento
+                    </CardDescription>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="space-y-2">
+                      {!accreditations || accreditations.length === 0 ? (
+                        <div className="text-center py-8 text-muted-foreground">
+                          Nenhum colaborador credenciado ainda
                         </div>
-                      );
-                    })
-                  )}
-                </div>
-              </CardContent>
-            </Card>
+                      ) : (
+                        accreditations.map(accred => {
+                          const collab = collaborators?.find(c => c.id === accred.collaboratorId);
+                          const func = jobFunctions?.find(f => f.id === accred.jobFunctionId);
+                          if (!collab) return null;
+                          return (
+                            <div key={accred.id} className="flex items-center gap-4 p-3 border rounded-lg">
+                              <div className="flex-1">
+                                <div className="font-medium">{collab.name}</div>
+                                <div className="text-sm text-muted-foreground">CPF: {collab.cpf}</div>
+                              </div>
+                              {func && <Badge variant="outline">{func.name}</Badge>}
+                              {getStatusBadge(accred.status)}
+                              {user?.role === "admin" && (
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
+                                  onClick={() => {
+                                    if (confirm("Deseja remover este credenciamento?")) {
+                                      removeAccreditation.mutate({ id: accred.id });
+                                    }
+                                  }}
+                                >
+                                  <X className="h-4 w-4" />
+                                </Button>
+                              )}
+                            </div>
+                          );
+                        })
+                      )}
+                    </div>
+                  </CardContent>
+                </Card>
+              </TabsContent>
+
+              {/* ── ABA VEÍCULOS ── */}
+              <TabsContent value="veiculos" className="space-y-4">
+                {/* Add Vehicle */}
+                <Card>
+                  <CardHeader>
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <CardTitle>Adicionar Veículo</CardTitle>
+                        <CardDescription>
+                          Vincule um veículo cadastrado a este evento
+                        </CardDescription>
+                      </div>
+                      <Button onClick={() => setShowAddVehicleDialog(true)}>
+                        <Plus className="mr-2 h-4 w-4" />
+                        Vincular Veículo
+                      </Button>
+                    </div>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="relative">
+                      <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                      <Input
+                        placeholder="Buscar veículo disponível por placa ou modelo..."
+                        value={vehicleSearchTerm}
+                        onChange={(e) => setVehicleSearchTerm(e.target.value)}
+                        className="pl-10"
+                      />
+                    </div>
+                    {vehicleSearchTerm && (
+                      <div className="mt-3 space-y-2 max-h-60 overflow-y-auto">
+                        {filteredVehicles.length === 0 ? (
+                          <div className="text-center py-4 text-muted-foreground text-sm">
+                            Nenhum veículo disponível encontrado
+                          </div>
+                        ) : (
+                          filteredVehicles.map((v: any) => (
+                            <div
+                              key={v.id}
+                              className="flex items-center gap-3 p-3 border rounded-lg hover:bg-accent cursor-pointer"
+                              onClick={() => {
+                                setSelectedVehicleId(v.id);
+                                setVehicleSearchTerm(`${v.plate} — ${v.model}`);
+                                setShowAddVehicleDialog(true);
+                              }}
+                            >
+                              <Car className="h-4 w-4 text-muted-foreground shrink-0" />
+                              <div className="flex-1">
+                                <div className="font-medium">{v.plate}</div>
+                                <div className="text-sm text-muted-foreground">
+                                  {v.brand ? `${v.brand} ` : ""}{v.model}{v.color ? ` • ${v.color}` : ""}
+                                </div>
+                              </div>
+                              <Badge variant="outline">Disponível</Badge>
+                            </div>
+                          ))
+                        )}
+                      </div>
+                    )}
+                  </CardContent>
+                </Card>
+
+                {/* Vehicles in Event */}
+                <Card>
+                  <CardHeader>
+                    <CardTitle>Veículos Vinculados ao Evento</CardTitle>
+                    <CardDescription>
+                      {eventVehicles?.length || 0} veículo(s) vinculado(s) a este evento
+                    </CardDescription>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="space-y-2">
+                      {!eventVehicles || eventVehicles.length === 0 ? (
+                        <div className="text-center py-8 text-muted-foreground">
+                          Nenhum veículo vinculado a este evento ainda
+                        </div>
+                      ) : (
+                        eventVehicles.map((ev: any) => {
+                          const vehicle = myVehicles?.find((v: any) => v.id === ev.vehicleId);
+                          return (
+                            <div key={ev.id} className="flex items-center gap-4 p-3 border rounded-lg">
+                              <Car className="h-5 w-5 text-muted-foreground shrink-0" />
+                              <div className="flex-1">
+                                <div className="font-medium">
+                                  {ev.plate ?? vehicle?.plate ?? "—"}
+                                  {(ev.model ?? vehicle?.model) && (
+                                    <span className="font-normal text-muted-foreground ml-2 text-sm">
+                                      {ev.brand ?? vehicle?.brand ? `${ev.brand ?? vehicle?.brand} ` : ""}{ev.model ?? vehicle?.model}
+                                    </span>
+                                  )}
+                                </div>
+                                <div className="text-sm text-muted-foreground">
+                                  {ev.color ?? vehicle?.color ? `Cor: ${ev.color ?? vehicle?.color}` : ""}
+                                  {ev.driverName ? ` • Motorista: ${ev.driverName}` : ""}
+                                  {ev.driverCpf ? ` (CPF: ${ev.driverCpf})` : ""}
+                                </div>
+                                {ev.notes && (
+                                  <div className="text-xs text-muted-foreground mt-1">Obs: {ev.notes}</div>
+                                )}
+                              </div>
+                              {getStatusBadge(ev.status ?? "pendente")}
+                              {(user?.role === "admin" || user?.role === "fornecedor") && (
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
+                                  onClick={() => {
+                                    if (confirm("Deseja remover este veículo do evento?")) {
+                                      removeVehicleFromEvent.mutate({ id: ev.id });
+                                    }
+                                  }}
+                                >
+                                  <X className="h-4 w-4" />
+                                </Button>
+                              )}
+                            </div>
+                          );
+                        })
+                      )}
+                    </div>
+                  </CardContent>
+                </Card>
+              </TabsContent>
+            </Tabs>
           </>
         )}
 
-        {/* Confirmation Dialog */}
+        {/* Confirm Collaborators Dialog */}
         <Dialog open={showConfirmDialog} onOpenChange={setShowConfirmDialog}>
           <DialogContent>
             <DialogHeader>
@@ -377,16 +571,96 @@ export default function Accreditations() {
               <div className="text-sm text-muted-foreground">
                 Data: {selectedEvent && new Date(selectedEvent.eventDate).toLocaleDateString("pt-BR")}
               </div>
-              <div className="text-sm text-muted-foreground">
-                Local: {selectedEvent?.location}
+              <div className="text-sm text-muted-foreground">Local: {selectedEvent?.location}</div>
+            </div>
+            <DialogFooter>
+              <Button variant="outline" onClick={() => setShowConfirmDialog(false)}>Cancelar</Button>
+              <Button onClick={confirmCredential} disabled={createAccreditation.isPending}>
+                {createAccreditation.isPending ? "Credenciando..." : "Confirmar"}
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+
+        {/* Add Vehicle Dialog */}
+        <Dialog open={showAddVehicleDialog} onOpenChange={(open) => {
+          setShowAddVehicleDialog(open);
+          if (!open) {
+            setSelectedVehicleId(null);
+            setVehicleDriverName("");
+            setVehicleDriverCpf("");
+            setVehicleNotes("");
+          }
+        }}>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>Vincular Veículo ao Evento</DialogTitle>
+              <DialogDescription>
+                Selecione o veículo e informe os dados do motorista (opcional)
+              </DialogDescription>
+            </DialogHeader>
+            <div className="space-y-4">
+              {/* Vehicle selector */}
+              <div className="space-y-2">
+                <Label>Veículo *</Label>
+                <Select
+                  value={selectedVehicleId?.toString() || ""}
+                  onValueChange={(v) => setSelectedVehicleId(Number(v))}
+                >
+                  <SelectTrigger>
+                    <SelectValue placeholder="Selecione um veículo..." />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {(myVehicles ?? [])
+                      .filter((v: any) => {
+                        const addedIds = new Set(eventVehicles?.map((ev: any) => ev.vehicleId) || []);
+                        return v.active !== false && !addedIds.has(v.id);
+                      })
+                      .map((v: any) => (
+                        <SelectItem key={v.id} value={v.id.toString()}>
+                          {v.plate} — {v.brand ? `${v.brand} ` : ""}{v.model}{v.color ? ` (${v.color})` : ""}
+                        </SelectItem>
+                      ))}
+                  </SelectContent>
+                </Select>
+              </div>
+
+              <div className="space-y-2">
+                <Label>Nome do Motorista</Label>
+                <Input
+                  placeholder="Nome completo do motorista"
+                  value={vehicleDriverName}
+                  onChange={(e) => setVehicleDriverName(e.target.value)}
+                />
+              </div>
+
+              <div className="space-y-2">
+                <Label>CPF do Motorista</Label>
+                <Input
+                  placeholder="000.000.000-00"
+                  value={vehicleDriverCpf}
+                  onChange={(e) => setVehicleDriverCpf(e.target.value)}
+                  maxLength={14}
+                />
+              </div>
+
+              <div className="space-y-2">
+                <Label>Observações</Label>
+                <Textarea
+                  placeholder="Informações adicionais sobre o veículo ou motorista..."
+                  value={vehicleNotes}
+                  onChange={(e) => setVehicleNotes(e.target.value)}
+                  rows={3}
+                />
               </div>
             </div>
             <DialogFooter>
-              <Button variant="outline" onClick={() => setShowConfirmDialog(false)}>
-                Cancelar
-              </Button>
-              <Button onClick={confirmCredential} disabled={createAccreditation.isPending}>
-                {createAccreditation.isPending ? "Credenciando..." : "Confirmar"}
+              <Button variant="outline" onClick={() => setShowAddVehicleDialog(false)}>Cancelar</Button>
+              <Button
+                onClick={handleAddVehicle}
+                disabled={!selectedVehicleId || addVehicleToEvent.isPending}
+              >
+                {addVehicleToEvent.isPending ? "Vinculando..." : "Vincular Veículo"}
               </Button>
             </DialogFooter>
           </DialogContent>
