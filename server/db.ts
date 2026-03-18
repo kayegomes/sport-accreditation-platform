@@ -930,3 +930,35 @@ export async function removeVehicleFromEvent(id: number) {
 
   await db.delete(eventVehicles).where(eq(eventVehicles.id, id));
 }
+
+// ============================================================================
+// USER MANAGEMENT
+// ============================================================================
+export async function getAllUsersWithSupplier() {
+  const db = await getDb();
+  if (!db) return [];
+  return await db
+    .select({
+      id: users.id,
+      name: users.name,
+      email: users.email,
+      role: users.role,
+      supplierId: users.supplierId,
+      active: users.active,
+      createdAt: users.createdAt,
+      lastSignedIn: users.lastSignedIn,
+      supplierName: suppliers.name,
+    })
+    .from(users)
+    .leftJoin(suppliers, eq(users.supplierId, suppliers.id))
+    .orderBy(desc(users.createdAt));
+}
+
+export async function updateUserProfile(
+  userId: number,
+  data: { role?: 'admin' | 'fornecedor' | 'consulta'; supplierId?: number | null; active?: boolean }
+) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  await db.update(users).set(data).where(eq(users.id, userId));
+}

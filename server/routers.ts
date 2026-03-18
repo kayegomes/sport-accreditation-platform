@@ -686,7 +686,37 @@ export const appRouter = router({
           createdAt: acc.createdAt,
         }));
       }),
+   }),
+
+  // ============================================================================
+  // USER MANAGEMENT (admin only)
+  // ============================================================================
+  users: router({
+    list: adminProcedure.query(async () => {
+      return await db.getAllUsersWithSupplier();
+    }),
+
+    update: adminProcedure
+      .input(z.object({
+        userId: z.number(),
+        role: z.enum(['admin', 'fornecedor', 'consulta']).optional(),
+        supplierId: z.number().nullable().optional(),
+        active: z.boolean().optional(),
+      }))
+      .mutation(async ({ ctx, input }) => {
+        const { userId, ...data } = input;
+        // Prevent admin from deactivating themselves
+        if (userId === ctx.user.id && data.active === false) {
+          throw new TRPCError({ code: 'BAD_REQUEST', message: 'Você não pode desativar sua própria conta' });
+        }
+        // Prevent admin from removing their own admin role
+        if (userId === ctx.user.id && data.role && data.role !== 'admin') {
+          throw new TRPCError({ code: 'BAD_REQUEST', message: 'Você não pode alterar seu próprio perfil' });
+        }
+        await db.updateUserProfile(userId, data);
+        await logAction(ctx.user.id, ctx.user.name, 'UPDATE', 'USER', userId, data, ctx.req);
+        return { success: true };
+      }),
   }),
 });
-
 export type AppRouter = typeof appRouter;

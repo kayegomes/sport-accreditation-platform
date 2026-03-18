@@ -215,3 +215,14 @@
 - [x] Permitir vincular/desvincular veículos do evento
 - [x] Exibir placa, modelo, cor e nome do motorista na listagem
 - [x] Busca/filtro de veículos por placa ou modelo
+
+## Página de Gestão de Usuários (Admin Only)
+
+- [x] Adicionar procedures tRPC: listUsers, updateUserRole, updateUserSupplier, toggleUserActive
+- [x] Criar página Users.tsx com tabela de usuários
+- [x] Implementar filtro por perfil e fornecedor
+- [x] Adicionar modal para editar perfil e vínculo de fornecedor
+- [x] Implementar desativar/reativar usuário (soft delete)
+- [x] Adicionar item "Usuários" na sidebar (apenas admin)
+- [x] Registrar logs de auditoria para alterações de usuários
+- [x] Criar testes unitários para procedures de usuários
