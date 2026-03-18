@@ -265,3 +265,7 @@
 - [x] Adicionar botão "Reabrir Evento" na listagem de eventos (admin, apenas para eventos encerrados/cancelados)
 - [x] Implementar procedure `events.reopen` que muda status de volta para "aberto"
 - [x] Registrar log de auditoria para reabertura
+
+## Bug Fix: AuditLogs key prop
+
+- [x] Corrigir erro "Each child in a list should have a unique key prop" no TableBody de AuditLogs.tsx

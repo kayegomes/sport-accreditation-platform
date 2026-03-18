@@ -8,7 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { trpc } from "@/lib/trpc";
-import { useState, useMemo } from "react";
+import React, { useState, useMemo } from "react";
 import { ChevronDown, ChevronRight, AlertCircle, Filter, X } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 
@@ -259,8 +259,8 @@ export default function AuditLogs() {
                   </TableHeader>
                   <TableBody>
                     {logs.map(log => (
-                      <>
-                        <TableRow key={log.id} className="cursor-pointer hover:bg-accent">
+                      <React.Fragment key={log.id}>
+                        <TableRow className="cursor-pointer hover:bg-accent">
                           <TableCell>
                             <Button
                               variant="ghost"
@@ -291,7 +291,7 @@ export default function AuditLogs() {
                           </TableCell>
                         </TableRow>
                         {expandedRows.has(log.id) && (
-                          <TableRow>
+                          <TableRow key={`expanded-${log.id}`}>
                             <TableCell colSpan={7} className="bg-muted/50">
                               <div className="p-4 space-y-4">
                                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -318,7 +318,7 @@ export default function AuditLogs() {
                             </TableCell>
                           </TableRow>
                         )}
-                      </>
+                      </React.Fragment>
                     ))}
                   </TableBody>
                 </Table>

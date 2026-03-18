@@ -1,0 +1,9 @@
+{
+  "query": "INSERT INTO users (\n  openId,\n  email,\n  name,\n  role,\n  passwordHash,\n  mustChangePassword,\n  active,\n  loginMethod\n) VALUES (\n  'lincoln-admin-001',\n  'lincoln.kaye.gomes@g.globo',\n  'Lincoln Kaye Gomes',\n  'admin',\n  '$2b$12$Nrg9MrZlrRWqlrFp6etVZubJ6Yov8.YpinkVbgUc/g8lBkcxRdj8.',\n  false,\n  true,\n  'email'\n);",
+  "command": "mysql --batch --raw --column-names --default-character-set=utf8mb4 --host gateway02.us-east-1.prod.aws.tidbcloud.com --port 4000 --user 2qxCxp91LGus11n.ba7b4e6ffe5e --database hpVFuojJBmTKnZg7RuvxTj --execute INSERT INTO users (\n  openId,\n  email,\n  name,\n  role,\n  passwordHash,\n  mustChangePassword,\n  active,\n  loginMethod\n) VALUES (\n  'lincoln-admin-001',\n  'lincoln.kaye.gomes@g.globo',\n  'Lincoln Kaye Gomes',\n  'admin',\n  '$2b$12$Nrg9MrZlrRWqlrFp6etVZubJ6Yov8.YpinkVbgUc/g8lBkcxRdj8.',\n  false,\n  true,\n  'email'\n);",
+  "rows": [],
+  "messages": [],
+  "stdout": "",
+  "stderr": "",
+  "execution_time_ms": 497
+}
