@@ -17,11 +17,14 @@ import Reports from "./pages/Reports";
 import EventAccess from "./pages/EventAccess";
 import Vehicles from "./pages/Vehicles";
 import UsersPage from "./pages/Users";
-
+import Login from "./pages/Login";
+import ChangePassword from "./pages/ChangePassword";
 function Router() {
   return (
     <Switch>
       {/* Public routes */}
+      <Route path="/login" component={Login} />
+      <Route path="/trocar-senha" component={ChangePassword} />
       <Route path="/consulta" component={PublicConsultation} />
       
       {/* Protected routes with dashboard layout */}

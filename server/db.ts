@@ -82,7 +82,14 @@ export async function upsertUser(user: InsertUser): Promise<void> {
       values.supplierId = user.supplierId;
       updateSet.supplierId = user.supplierId;
     }
-
+    if (user.passwordHash !== undefined) {
+      values.passwordHash = user.passwordHash;
+      updateSet.passwordHash = user.passwordHash;
+    }
+    if (user.mustChangePassword !== undefined) {
+      values.mustChangePassword = user.mustChangePassword;
+      updateSet.mustChangePassword = user.mustChangePassword;
+    }
     if (!values.lastSignedIn) {
       values.lastSignedIn = new Date();
     }
@@ -115,6 +122,13 @@ export async function getUserById(id: number) {
   const db = await getDb();
   if (!db) return undefined;
   const result = await db.select().from(users).where(eq(users.id, id)).limit(1);
+  return result.length > 0 ? result[0] : undefined;
+}
+
+export async function getUserByEmail(email: string) {
+  const db = await getDb();
+  if (!db) return undefined;
+  const result = await db.select().from(users).where(eq(users.email, email)).limit(1);
   return result.length > 0 ? result[0] : undefined;
 }
 
@@ -956,7 +970,7 @@ export async function getAllUsersWithSupplier() {
 
 export async function updateUserProfile(
   userId: number,
-  data: { role?: 'admin' | 'fornecedor' | 'consulta'; supplierId?: number | null; active?: boolean }
+  data: { role?: 'admin' | 'fornecedor' | 'consulta'; supplierId?: number | null; active?: boolean; passwordHash?: string; mustChangePassword?: boolean; lastSignedIn?: Date }
 ) {
   const db = await getDb();
   if (!db) throw new Error("Database not available");

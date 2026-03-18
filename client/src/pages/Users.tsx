@@ -14,7 +14,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { trpc } from "@/lib/trpc";
 import { useState, useMemo } from "react";
 import { toast } from "sonner";
-import { Search, Pencil, AlertCircle, Users, ShieldCheck, Building2, Eye } from "lucide-react";
+import { Search, Pencil, AlertCircle, Users, ShieldCheck, Building2, Eye, UserPlus } from "lucide-react";
 
 type UserRow = {
   id: number;
@@ -48,6 +48,14 @@ export default function UsersPage() {
   const [editRole, setEditRole] = useState<"admin" | "fornecedor" | "consulta">("fornecedor");
   const [editSupplierId, setEditSupplierId] = useState<string>("");
   const [editActive, setEditActive] = useState(true);
+  // Create user state
+  const [showCreateDialog, setShowCreateDialog] = useState(false);
+  const [newName, setNewName] = useState("");
+  const [newEmail, setNewEmail] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [newRole, setNewRole] = useState<"admin" | "fornecedor" | "consulta">("fornecedor");
+  const [newSupplierId, setNewSupplierId] = useState<string>("");
+  const [newMustChange, setNewMustChange] = useState(true);
 
   const utils = trpc.useUtils();
 
@@ -58,6 +66,8 @@ export default function UsersPage() {
   const { data: suppliers } = trpc.suppliers.list.useQuery(undefined, {
     enabled: !authLoading && currentUser?.role === "admin",
   });
+
+  const createUser = trpc.auth.createUser.useMutation();
 
   const updateUser = trpc.users.update.useMutation({
     onSuccess: () => {
@@ -135,11 +145,17 @@ export default function UsersPage() {
   return (
     <DashboardLayout>
       <div className="space-y-6">
-        <div>
-          <h1 className="text-3xl font-bold">Gestão de Usuários</h1>
-          <p className="text-muted-foreground">
-            Gerencie perfis, vínculos com fornecedores e status de acesso
-          </p>
+        <div className="flex items-start justify-between gap-4">
+          <div>
+            <h1 className="text-3xl font-bold">Gestão de Usuários</h1>
+            <p className="text-muted-foreground">
+              Gerencie perfis, vínculos com fornecedores e status de acesso
+            </p>
+          </div>
+          <Button onClick={() => setShowCreateDialog(true)} className="shrink-0">
+            <UserPlus className="h-4 w-4 mr-2" />
+            Novo Usuário
+          </Button>
         </div>
 
         {/* Stats */}
@@ -359,6 +375,88 @@ export default function UsersPage() {
             </Button>
             <Button onClick={handleSave} disabled={updateUser.isPending}>
               {updateUser.isPending ? "Salvando..." : "Salvar Alterações"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+      {/* Create User Dialog */}
+      <Dialog open={showCreateDialog} onOpenChange={setShowCreateDialog}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>Novo Usuário</DialogTitle>
+            <DialogDescription>Crie um usuário com email e senha para acesso ao sistema.</DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4 py-2">
+            <div className="space-y-1">
+              <Label>Nome completo</Label>
+              <Input value={newName} onChange={e => setNewName(e.target.value)} placeholder="Nome do usuário" />
+            </div>
+            <div className="space-y-1">
+              <Label>Email</Label>
+              <Input type="email" value={newEmail} onChange={e => setNewEmail(e.target.value)} placeholder="email@exemplo.com" />
+            </div>
+            <div className="space-y-1">
+              <Label>Senha inicial</Label>
+              <Input type="password" value={newPassword} onChange={e => setNewPassword(e.target.value)} placeholder="Mínimo 8 caracteres" />
+            </div>
+            <div className="space-y-1">
+              <Label>Perfil</Label>
+              <Select value={newRole} onValueChange={v => setNewRole(v as typeof newRole)}>
+                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="admin">Administrador</SelectItem>
+                  <SelectItem value="fornecedor">Fornecedor</SelectItem>
+                  <SelectItem value="consulta">Consulta</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            {newRole === "fornecedor" && (
+              <div className="space-y-1">
+                <Label>Fornecedor</Label>
+                <Select value={newSupplierId} onValueChange={setNewSupplierId}>
+                  <SelectTrigger><SelectValue placeholder="Selecione o fornecedor" /></SelectTrigger>
+                  <SelectContent>
+                    {suppliers?.map(s => (
+                      <SelectItem key={s.id} value={String(s.id)}>{s.name}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            )}
+            <div className="flex items-center gap-3">
+              <Switch checked={newMustChange} onCheckedChange={setNewMustChange} id="mustChange" />
+              <Label htmlFor="mustChange" className="cursor-pointer">Exigir troca de senha no primeiro acesso</Label>
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setShowCreateDialog(false)}>Cancelar</Button>
+            <Button
+              onClick={() => {
+                if (!newName.trim() || !newEmail.trim() || newPassword.length < 8) {
+                  toast.error("Preencha todos os campos. A senha deve ter no mínimo 8 caracteres.");
+                  return;
+                }
+                createUser.mutate({
+                  name: newName,
+                  email: newEmail,
+                  password: newPassword,
+                  role: newRole,
+                  supplierId: newSupplierId ? Number(newSupplierId) : null,
+                  mustChangePassword: newMustChange,
+                }, {
+                  onSuccess: () => {
+                    toast.success("Usuário criado com sucesso!");
+                    setShowCreateDialog(false);
+                    setNewName(""); setNewEmail(""); setNewPassword("");
+                    setNewRole("fornecedor"); setNewSupplierId(""); setNewMustChange(true);
+                    utils.users.list.invalidate();
+                  },
+                  onError: (err) => toast.error(err.message || "Erro ao criar usuário"),
+                });
+              }}
+              disabled={createUser.isPending}
+            >
+              {createUser.isPending ? "Criando..." : "Criar Usuário"}
             </Button>
           </DialogFooter>
         </DialogContent>

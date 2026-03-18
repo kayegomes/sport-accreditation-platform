@@ -13,7 +13,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { trpc } from "@/lib/trpc";
 import { useState, useMemo } from "react";
 import { toast } from "sonner";
-import { Search, UserPlus, X, AlertCircle, Car, Plus } from "lucide-react";
+import { Search, UserPlus, X, AlertCircle, Car, Plus, CheckCircle, XCircle, Download } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 
 export default function Accreditations() {
@@ -93,6 +93,30 @@ export default function Accreditations() {
     onError: (error) => {
       toast.error(error.message || "Erro ao vincular veículo");
     },
+  });
+
+  const updateAccreditationStatus = trpc.accreditations.update.useMutation({
+    onSuccess: () => {
+      toast.success("Status atualizado!");
+      refetchAccreditations();
+    },
+    onError: (err) => toast.error(err.message || "Erro ao atualizar status"),
+  });
+
+  const exportEventFull = trpc.exports.exportEventFull.useMutation({
+    onSuccess: (data) => {
+      toast.success("Exportação gerada com sucesso!");
+      window.open(data.url, "_blank");
+    },
+    onError: (err) => toast.error(err.message || "Erro ao exportar evento"),
+  });
+
+  const updateVehicleStatus = trpc.vehicles.updateInEvent.useMutation({
+    onSuccess: () => {
+      toast.success("Status do veículo atualizado!");
+      refetchEventVehicles();
+    },
+    onError: (err) => toast.error(err.message || "Erro ao atualizar status"),
   });
 
   const removeVehicleFromEvent = trpc.vehicles.removeFromEvent.useMutation({
@@ -250,6 +274,19 @@ export default function Accreditations() {
 
         {selectedEventId && (
           <>
+            {/* Export Button */}
+            {user?.role === "admin" && (
+              <div className="flex justify-end">
+                <Button
+                  variant="outline"
+                  onClick={() => exportEventFull.mutate({ eventId: selectedEventId })}
+                  disabled={exportEventFull.isPending}
+                >
+                  <Download className="mr-2 h-4 w-4" />
+                  {exportEventFull.isPending ? "Exportando..." : "Exportar Credenciamento (Excel)"}
+                </Button>
+              </div>
+            )}
             {/* Function Limits Overview */}
             {Object.keys(functionUsage).length > 0 && (
               <Card>
@@ -411,17 +448,50 @@ export default function Accreditations() {
                               {func && <Badge variant="outline">{func.name}</Badge>}
                               {getStatusBadge(accred.status)}
                               {user?.role === "admin" && (
-                                <Button
-                                  variant="ghost"
-                                  size="sm"
-                                  onClick={() => {
-                                    if (confirm("Deseja remover este credenciamento?")) {
-                                      removeAccreditation.mutate({ id: accred.id });
-                                    }
-                                  }}
-                                >
-                                  <X className="h-4 w-4" />
-                                </Button>
+                                <div className="flex items-center gap-1">
+                                  {accred.status === "pendente" && (
+                                    <>
+                                      <Button
+                                        variant="ghost"
+                                        size="sm"
+                                        title="Aprovar"
+                                        onClick={() => updateAccreditationStatus.mutate({ id: accred.id, status: "aprovado" })}
+                                      >
+                                        <CheckCircle className="h-4 w-4 text-green-600" />
+                                      </Button>
+                                      <Button
+                                        variant="ghost"
+                                        size="sm"
+                                        title="Rejeitar"
+                                        onClick={() => updateAccreditationStatus.mutate({ id: accred.id, status: "rejeitado" })}
+                                      >
+                                        <XCircle className="h-4 w-4 text-red-500" />
+                                      </Button>
+                                    </>
+                                  )}
+                                  {accred.status === "aprovado" && (
+                                    <Button
+                                      variant="ghost"
+                                      size="sm"
+                                      title="Marcar como Credenciado"
+                                      onClick={() => updateAccreditationStatus.mutate({ id: accred.id, status: "credenciado" })}
+                                    >
+                                      <CheckCircle className="h-4 w-4 text-blue-600" />
+                                    </Button>
+                                  )}
+                                  <Button
+                                    variant="ghost"
+                                    size="sm"
+                                    title="Remover"
+                                    onClick={() => {
+                                      if (confirm("Deseja remover este credenciamento?")) {
+                                        removeAccreditation.mutate({ id: accred.id });
+                                      }
+                                    }}
+                                  >
+                                    <X className="h-4 w-4" />
+                                  </Button>
+                                </div>
                               )}
                             </div>
                           );
@@ -532,10 +602,57 @@ export default function Accreditations() {
                                 )}
                               </div>
                               {getStatusBadge(ev.status ?? "pendente")}
-                              {(user?.role === "admin" || user?.role === "fornecedor") && (
+                              {user?.role === "admin" && (
+                                <div className="flex items-center gap-1">
+                                  {ev.status === "pendente" && (
+                                    <>
+                                      <Button
+                                        variant="ghost"
+                                        size="sm"
+                                        title="Aprovar"
+                                        onClick={() => updateVehicleStatus.mutate({ id: ev.id, status: "aprovado" })}
+                                      >
+                                        <CheckCircle className="h-4 w-4 text-green-600" />
+                                      </Button>
+                                      <Button
+                                        variant="ghost"
+                                        size="sm"
+                                        title="Rejeitar"
+                                        onClick={() => updateVehicleStatus.mutate({ id: ev.id, status: "rejeitado" })}
+                                      >
+                                        <XCircle className="h-4 w-4 text-red-500" />
+                                      </Button>
+                                    </>
+                                  )}
+                                  {ev.status === "aprovado" && (
+                                    <Button
+                                      variant="ghost"
+                                      size="sm"
+                                      title="Marcar como Credenciado"
+                                      onClick={() => updateVehicleStatus.mutate({ id: ev.id, status: "credenciado" })}
+                                    >
+                                      <CheckCircle className="h-4 w-4 text-blue-600" />
+                                    </Button>
+                                  )}
+                                  <Button
+                                    variant="ghost"
+                                    size="sm"
+                                    title="Remover"
+                                    onClick={() => {
+                                      if (confirm("Deseja remover este veículo do evento?")) {
+                                        removeVehicleFromEvent.mutate({ id: ev.id });
+                                      }
+                                    }}
+                                  >
+                                    <X className="h-4 w-4" />
+                                  </Button>
+                                </div>
+                              )}
+                              {user?.role === "fornecedor" && (
                                 <Button
                                   variant="ghost"
                                   size="sm"
+                                  title="Remover"
                                   onClick={() => {
                                     if (confirm("Deseja remover este veículo do evento?")) {
                                       removeVehicleFromEvent.mutate({ id: ev.id });

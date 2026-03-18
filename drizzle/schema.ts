@@ -18,6 +18,8 @@ export const users = mysqlTable("users", {
   role: mysqlEnum("role", ["admin", "fornecedor", "consulta"]).default("fornecedor").notNull(),
   supplierId: int("supplierId"), // Vínculo com fornecedor para usuários tipo "fornecedor"
   active: boolean("active").default(true).notNull(),
+  passwordHash: varchar("passwordHash", { length: 255 }),
+  mustChangePassword: boolean("mustChangePassword").default(false).notNull(),
   createdAt: timestamp("createdAt").defaultNow().notNull(),
   updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
   lastSignedIn: timestamp("lastSignedIn").defaultNow().notNull(),

@@ -226,3 +226,42 @@
 - [x] Adicionar item "Usuários" na sidebar (apenas admin)
 - [x] Registrar logs de auditoria para alterações de usuários
 - [x] Criar testes unitários para procedures de usuários
+
+## Autenticação Email + Senha (substituição do Manus OAuth)
+
+- [x] Adicionar campo `passwordHash` na tabela `users`
+- [x] Instalar bcrypt e dependências
+- [x] Criar helpers de auth no backend (hashPassword, verifyPassword, createSession)
+- [x] Criar procedure `auth.login` (email + senha → JWT cookie)
+- [x] Criar procedure `auth.register` (admin cria usuário com senha inicial)
+- [x] Criar procedure `auth.changePassword` (usuário altera própria senha)
+- [x] Criar tela de Login (/login) com formulário email + senha
+- [x] Criar tela de primeiro acesso / troca de senha obrigatória
+- [x] Adicionar botão "Novo Usuário" na página de Gestão de Usuários (admin)
+- [x] Remover dependência das variáveis Manus OAuth
+- [x] Atualizar DashboardLayout para usar novo fluxo de auth
+- [x] Criar testes para auth email+senha
+
+## Aprovação/Rejeição de Credenciamentos
+
+- [x] Adicionar botões Aprovar/Rejeitar na listagem de credenciamentos (admin)
+- [x] Implementar procedure `accreditations.updateStatus` com motivo de rejeição
+- [x] Mostrar badge de status colorido (pendente/aprovado/rejeitado/cancelado)
+- [x] Filtrar credenciamentos por status na página
+- [x] Mesma funcionalidade para veículos credenciados
+- [x] Registrar log de auditoria para aprovações/rejeições
+
+## Exportação por Evento
+
+- [x] Criar procedure `exports.byEvent` retornando todos os dados do evento
+- [x] Exportar colaboradores credenciados com nome, CPF, função, status, fornecedor
+- [x] Exportar veículos credenciados com placa, modelo, motorista, status, fornecedor
+- [x] Gerar Excel com duas abas: Colaboradores e Veículos
+- [x] Adicionar botão "Exportar Evento" na página de Credenciamentos
+- [x] Filtro de status na exportação (apenas aprovados, ou todos)
+
+## Reabertura de Eventos
+
+- [x] Adicionar botão "Reabrir Evento" na listagem de eventos (admin, apenas para eventos encerrados/cancelados)
+- [x] Implementar procedure `events.reopen` que muda status de volta para "aberto"
+- [x] Registrar log de auditoria para reabertura

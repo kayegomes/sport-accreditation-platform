@@ -68,6 +68,58 @@ export const appRouter = router({
       ctx.res.clearCookie(COOKIE_NAME, { ...cookieOptions, maxAge: -1 });
       return { success: true } as const;
     }),
+
+    changePassword: protectedProcedure
+      .input(z.object({
+        currentPassword: z.string().min(1),
+        newPassword: z.string().min(8, 'A senha deve ter no mínimo 8 caracteres'),
+      }))
+      .mutation(async ({ ctx, input }) => {
+        const { hashPassword, verifyPassword } = await import('./auth');
+        const user = await db.getUserById(ctx.user.id);
+        if (!user) throw new TRPCError({ code: 'NOT_FOUND' });
+        if (user.passwordHash) {
+          const valid = await verifyPassword(input.currentPassword, user.passwordHash);
+          if (!valid) throw new TRPCError({ code: 'UNAUTHORIZED', message: 'Senha atual incorreta' });
+        }
+        const newHash = await hashPassword(input.newPassword);
+        await db.updateUserProfile(ctx.user.id, { passwordHash: newHash, mustChangePassword: false });
+        await logAction(ctx.user.id, ctx.user.name, 'UPDATE', 'USER', ctx.user.id, { action: 'change_password' }, ctx.req);
+        return { success: true };
+      }),
+
+    // Admin creates a new user with email+password
+    createUser: adminProcedure
+      .input(z.object({
+        name: z.string().min(1),
+        email: z.string().email(),
+        password: z.string().min(8),
+        role: z.enum(['admin', 'fornecedor', 'consulta']).default('fornecedor'),
+        supplierId: z.number().nullable().optional(),
+        mustChangePassword: z.boolean().default(true),
+      }))
+      .mutation(async ({ ctx, input }) => {
+        const { hashPassword } = await import('./auth');
+        // Check if email already exists
+        const existing = await db.getUserByEmail(input.email.toLowerCase());
+        if (existing) throw new TRPCError({ code: 'CONFLICT', message: 'Email já cadastrado' });
+        const passwordHash = await hashPassword(input.password);
+        // openId is required by schema; use email as unique identifier for local users
+        await db.upsertUser({
+          openId: `local:${input.email.toLowerCase()}`,
+          name: input.name,
+          email: input.email.toLowerCase(),
+          loginMethod: 'email',
+          role: input.role,
+          supplierId: input.supplierId ?? null,
+          passwordHash,
+          mustChangePassword: input.mustChangePassword,
+          lastSignedIn: new Date(),
+        });
+        const newUser = await db.getUserByEmail(input.email.toLowerCase());
+        await logAction(ctx.user.id, ctx.user.name, 'CREATE', 'USER', newUser?.id, { email: input.email, role: input.role }, ctx.req);
+        return { success: true, userId: newUser?.id };
+      }),
   }),
 
   // ==========================================================================

@@ -4,7 +4,7 @@ import { trpc } from "@/lib/trpc";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Plus, Edit, Trash2 } from "lucide-react";
+import { Plus, Edit, Trash2, RotateCcw } from "lucide-react";
 import { toast } from "sonner";
 import { EventForm } from "@/components/EventForm";
 
@@ -14,6 +14,14 @@ export default function Events() {
   const [selectedEvent, setSelectedEvent] = useState<any | null>(null);
   const [formOpen, setFormOpen] = useState(false);
   const utils = trpc.useUtils();
+
+  const updateMutation = trpc.events.update.useMutation({
+    onSuccess: () => {
+      toast.success("Evento atualizado com sucesso!");
+      utils.events.list.invalidate();
+    },
+    onError: (error) => toast.error(error.message || "Erro ao atualizar evento"),
+  });
 
   const deleteMutation = trpc.events.delete.useMutation({
     onSuccess: () => {
@@ -106,6 +114,35 @@ export default function Events() {
                       <Edit className="mr-2 h-4 w-4" />
                       Editar
                     </Button>
+                    {event.status === "concluido" && (
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => {
+                          if (confirm(`Deseja reabrir o evento "${event.name}"?`)) {
+                            updateMutation.mutate({ id: event.id, status: "aberto" });
+                          }
+                        }}
+                        disabled={updateMutation.isPending}
+                      >
+                        <RotateCcw className="mr-2 h-4 w-4" />
+                        Reabrir
+                      </Button>
+                    )}
+                    {event.status !== "concluido" && (
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => {
+                          if (confirm(`Deseja encerrar o evento "${event.name}"?`)) {
+                            updateMutation.mutate({ id: event.id, status: "concluido" });
+                          }
+                        }}
+                        disabled={updateMutation.isPending}
+                      >
+                        Encerrar
+                      </Button>
+                    )}
                     <Button
                       size="sm"
                       variant="destructive"
