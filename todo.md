@@ -288,3 +288,7 @@
 
 - [x] Enviar email de boas-vindas com senha temporária e link de primeiro acesso ao criar usuário
 - [x] Atualizar modal de criação de usuário para indicar que email será enviado
+
+## Bug Fix: Email de boas-vindas não enviado
+
+- [x] Diagnosticar e corrigir erro de envio de email via Resend
