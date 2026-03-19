@@ -57,7 +57,7 @@ export async function sendD10Notification(eventId: number): Promise<void> {
   for (const supplier of suppliers) {
     if (!supplier.contactEmail) continue;
 
-    const subject = `[SporTV] Abertura de Cadastro - ${event.name}`;
+    const subject = `[Esporte Globo] Abertura de Cadastro - ${event.name}`;
     const body = `
 Prezado(a) ${supplier.contactName || supplier.name},
 
@@ -72,7 +72,7 @@ Detalhes do Evento:
 Por favor, cadastre seus colaboradores através do sistema de credenciamento.
 
 Atenciosamente,
-Equipe SporTV
+Equipe Esporte Globo
     `.trim();
 
     await sendEmail({
@@ -98,7 +98,7 @@ export async function sendD4Notification(eventId: number): Promise<void> {
   for (const supplier of suppliers) {
     if (!supplier.contactEmail) continue;
 
-    const subject = `[SporTV] URGENTE: Fechamento de Cadastro em 4 dias - ${event.name}`;
+    const subject = `[Esporte Globo] URGENTE: Fechamento de Cadastro em 4 dias - ${event.name}`;
     const body = `
 Prezado(a) ${supplier.contactName || supplier.name},
 
@@ -114,7 +114,7 @@ Após esta data, não será possível adicionar novos colaboradores.
 Por favor, finalize os cadastros pendentes o quanto antes.
 
 Atenciosamente,
-Equipe SporTV
+Equipe Esporte Globo
     `.trim();
 
     await sendEmail({
@@ -140,7 +140,7 @@ export async function sendD3Notification(eventId: number): Promise<void> {
   for (const supplier of suppliers) {
     if (!supplier.contactEmail) continue;
 
-    const subject = `[SporTV] Credenciais Liberadas - ${event.name}`;
+    const subject = `[Esporte Globo] Credenciais Liberadas - ${event.name}`;
     const body = `
 Prezado(a) ${supplier.contactName || supplier.name},
 
@@ -154,7 +154,7 @@ Detalhes do Evento:
 Você pode acessar o sistema para visualizar e imprimir as credenciais dos colaboradores aprovados.
 
 Atenciosamente,
-Equipe SporTV
+Equipe Esporte Globo
     `.trim();
 
     await sendEmail({
@@ -193,7 +193,7 @@ export async function sendAccreditationStatusNotification(
     pendente: 'PENDENTE',
   }[newStatus] || newStatus;
 
-  const subject = `[SporTV] Status de Credenciamento: ${statusText} - ${collaborator.name}`;
+  const subject = `[Esporte Globo] Status de Credenciamento: ${statusText} - ${collaborator.name}`;
   const body = `
 Prezado(a) ${supplier.contactName || supplier.name},
 
@@ -207,7 +207,7 @@ Novo Status: ${statusText}
 ${newStatus === 'rejeitado' && accreditation.notes ? `Motivo: ${accreditation.notes}` : ''}
 
 Atenciosamente,
-Equipe SporTV
+Equipe Esporte Globo
   `.trim();
 
   await sendEmail({

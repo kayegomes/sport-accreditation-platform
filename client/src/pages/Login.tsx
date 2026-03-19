@@ -63,7 +63,7 @@ export default function Login() {
             alt="Logo Globo"
             className="h-16 mx-auto mb-4 object-contain rounded-xl"
           />
-          <h1 className="text-2xl font-bold text-slate-900">SporTV Credenciamento</h1>
+          <h1 className="text-2xl font-bold text-slate-900">Esporte Globo Credenciamento</h1>
           <p className="text-slate-500 mt-1">Plataforma de Gestão de Credenciamentos</p>
         </div>
 

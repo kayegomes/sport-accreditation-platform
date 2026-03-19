@@ -86,7 +86,7 @@ export default function Home() {
           <CardHeader>
             <CardTitle>Sobre o Sistema</CardTitle>
             <CardDescription>
-              Plataforma de Credenciamento SporTV
+              Plataforma de Credenciamento Esporte Globo
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-2">
