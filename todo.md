@@ -283,3 +283,8 @@
 ## Bug Fix: Fornecedor ausente na tela de Colaboradores
 
 - [x] Exibir coluna "Fornecedor" na listagem de colaboradores (visão admin)
+
+## Email de Boas-Vindas ao Criar Usuário
+
+- [x] Enviar email de boas-vindas com senha temporária e link de primeiro acesso ao criar usuário
+- [x] Atualizar modal de criação de usuário para indicar que email será enviado

@@ -97,9 +97,12 @@ export const appRouter = router({
         role: z.enum(['admin', 'fornecedor', 'consulta']).default('fornecedor'),
         supplierId: z.number().nullable().optional(),
         mustChangePassword: z.boolean().default(true),
+        sendWelcomeEmail: z.boolean().default(true),
+        loginUrl: z.string().optional(),
       }))
       .mutation(async ({ ctx, input }) => {
         const { hashPassword } = await import('./auth');
+        const emailService = await import('./emailService');
         // Check if email already exists
         const existing = await db.getUserByEmail(input.email.toLowerCase());
         if (existing) throw new TRPCError({ code: 'CONFLICT', message: 'Email já cadastrado' });
@@ -118,7 +121,18 @@ export const appRouter = router({
         });
         const newUser = await db.getUserByEmail(input.email.toLowerCase());
         await logAction(ctx.user.id, ctx.user.name, 'CREATE', 'USER', newUser?.id, { email: input.email, role: input.role }, ctx.req);
-        return { success: true, userId: newUser?.id };
+        // Send welcome email if requested
+        let emailSent = false;
+        if (input.sendWelcomeEmail) {
+          const loginUrl = input.loginUrl ?? 'https://sportv-cred-hpvfuojj.manus.space/login';
+          emailSent = await emailService.sendWelcomeEmail({
+            to: input.email.toLowerCase(),
+            name: input.name,
+            temporaryPassword: input.password,
+            loginUrl,
+          });
+        }
+        return { success: true, userId: newUser?.id, emailSent };
       }),
   }),
 

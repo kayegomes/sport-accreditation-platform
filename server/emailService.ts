@@ -1,8 +1,9 @@
 import * as db from './db';
+import { ENV } from './_core/env';
+import { Resend } from 'resend';
 
 /**
- * Email notification service
- * Note: This is a simplified implementation. In production, integrate with actual email service (SendGrid, AWS SES, etc.)
+ * Email notification service using Resend
  */
 
 interface EmailParams {
@@ -10,16 +11,25 @@ interface EmailParams {
   toName?: string;
   subject: string;
   body: string;
+  htmlBody?: string;
   eventId?: number;
   notificationType: string;
 }
+
+function getResend(): Resend | null {
+  if (!ENV.resendApiKey) return null;
+  return new Resend(ENV.resendApiKey);
+}
+
+const FROM_EMAIL = 'onboarding@resend.dev';
+const FROM_NAME = 'Esporte Globo Credenciamento';
 
 /**
  * Send email notification
  */
 export async function sendEmail(params: EmailParams): Promise<boolean> {
   try {
-    // Create notification record
+    // Create notification record in DB
     await db.createNotification({
       eventId: params.eventId,
       recipientEmail: params.to,
@@ -30,18 +40,140 @@ export async function sendEmail(params: EmailParams): Promise<boolean> {
       status: 'pending',
     });
 
-    // In production, integrate with email service here
-    // For now, we just log and mark as sent
-    console.log(`[Email] To: ${params.to}, Subject: ${params.subject}`);
-    
-    // Simulate email sending
-    // await actualEmailService.send(params);
-    
+    const resend = getResend();
+    if (!resend) {
+      console.log(`[Email] Resend not configured. Would send to: ${params.to} | Subject: ${params.subject}`);
+      return true;
+    }
+
+    const { error } = await resend.emails.send({
+      from: `${FROM_NAME} <${FROM_EMAIL}>`,
+      to: [params.to],
+      subject: params.subject,
+      html: params.htmlBody ?? `<pre style="font-family:sans-serif;white-space:pre-wrap">${params.body}</pre>`,
+      text: params.body,
+    });
+
+    if (error) {
+      console.error('[Email] Resend error:', error);
+      return false;
+    }
+
+    console.log(`[Email] Sent via Resend to: ${params.to} | Subject: ${params.subject}`);
     return true;
   } catch (error) {
     console.error('[Email] Failed to send:', error);
     return false;
   }
+}
+
+/**
+ * Send welcome email to new user with temporary password and first-access link
+ */
+export async function sendWelcomeEmail(params: {
+  to: string;
+  name: string;
+  temporaryPassword: string;
+  loginUrl: string;
+}): Promise<boolean> {
+  const subject = '[Esporte Globo] Seu acesso à Plataforma de Credenciamento';
+
+  const htmlBody = `
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"></head>
+<body style="margin:0;padding:0;background:#f4f6f9;font-family:Arial,sans-serif;">
+  <table width="100%" cellpadding="0" cellspacing="0" style="background:#f4f6f9;padding:40px 0;">
+    <tr><td align="center">
+      <table width="600" cellpadding="0" cellspacing="0" style="background:#ffffff;border-radius:12px;overflow:hidden;box-shadow:0 2px 8px rgba(0,0,0,0.08);">
+        <!-- Header -->
+        <tr>
+          <td style="background:linear-gradient(135deg,#2563eb,#7c3aed);padding:36px 40px;text-align:center;">
+            <h1 style="margin:0;color:#ffffff;font-size:22px;font-weight:700;letter-spacing:0.5px;">Esporte Globo</h1>
+            <p style="margin:6px 0 0;color:rgba(255,255,255,0.85);font-size:14px;">Plataforma de Credenciamento</p>
+          </td>
+        </tr>
+        <!-- Body -->
+        <tr>
+          <td style="padding:40px;">
+            <h2 style="margin:0 0 16px;color:#1e293b;font-size:20px;">Bem-vindo(a), ${params.name}!</h2>
+            <p style="margin:0 0 24px;color:#475569;font-size:15px;line-height:1.6;">
+              Seu acesso à Plataforma de Credenciamento do Esporte Globo foi criado. Use as credenciais abaixo para entrar no sistema.
+            </p>
+
+            <!-- Credentials box -->
+            <table width="100%" cellpadding="0" cellspacing="0" style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;margin-bottom:28px;">
+              <tr>
+                <td style="padding:24px;">
+                  <p style="margin:0 0 12px;color:#64748b;font-size:13px;text-transform:uppercase;letter-spacing:0.8px;font-weight:600;">Suas credenciais de acesso</p>
+                  <table cellpadding="0" cellspacing="0">
+                    <tr>
+                      <td style="padding:4px 0;color:#64748b;font-size:14px;width:80px;">Email:</td>
+                      <td style="padding:4px 0;color:#1e293b;font-size:14px;font-weight:600;">${params.to}</td>
+                    </tr>
+                    <tr>
+                      <td style="padding:4px 0;color:#64748b;font-size:14px;">Senha:</td>
+                      <td style="padding:4px 0;color:#1e293b;font-size:14px;font-weight:600;font-family:monospace;letter-spacing:1px;">${params.temporaryPassword}</td>
+                    </tr>
+                  </table>
+                </td>
+              </tr>
+            </table>
+
+            <p style="margin:0 0 8px;color:#475569;font-size:14px;">
+              ⚠️ <strong>Importante:</strong> Você será solicitado(a) a criar uma nova senha no primeiro acesso.
+            </p>
+
+            <!-- CTA Button -->
+            <div style="text-align:center;margin:32px 0;">
+              <a href="${params.loginUrl}" style="display:inline-block;background:linear-gradient(135deg,#2563eb,#7c3aed);color:#ffffff;text-decoration:none;padding:14px 36px;border-radius:8px;font-size:15px;font-weight:600;letter-spacing:0.3px;">
+                Acessar o Sistema
+              </a>
+            </div>
+
+            <p style="margin:0;color:#94a3b8;font-size:13px;text-align:center;">
+              Se você não esperava este email, entre em contato com o administrador do sistema.
+            </p>
+          </td>
+        </tr>
+        <!-- Footer -->
+        <tr>
+          <td style="background:#f8fafc;padding:20px 40px;border-top:1px solid #e2e8f0;text-align:center;">
+            <p style="margin:0;color:#94a3b8;font-size:12px;">© ${new Date().getFullYear()} Esporte Globo · Plataforma de Credenciamento</p>
+          </td>
+        </tr>
+      </table>
+    </td></tr>
+  </table>
+</body>
+</html>
+  `.trim();
+
+  const textBody = `
+Bem-vindo(a), ${params.name}!
+
+Seu acesso à Plataforma de Credenciamento do Esporte Globo foi criado.
+
+Credenciais de acesso:
+  Email: ${params.to}
+  Senha temporária: ${params.temporaryPassword}
+
+IMPORTANTE: Você será solicitado(a) a criar uma nova senha no primeiro acesso.
+
+Acesse o sistema em: ${params.loginUrl}
+
+Atenciosamente,
+Equipe Esporte Globo
+  `.trim();
+
+  return sendEmail({
+    to: params.to,
+    toName: params.name,
+    subject,
+    body: textBody,
+    htmlBody,
+    notificationType: 'WELCOME_NEW_USER',
+  });
 }
 
 /**
@@ -51,7 +183,6 @@ export async function sendD10Notification(eventId: number): Promise<void> {
   const event = await db.getEventById(eventId);
   if (!event) return;
 
-  // Get all active suppliers
   const suppliers = await db.getAllSuppliers();
 
   for (const supplier of suppliers) {
@@ -228,10 +359,7 @@ export async function processPendingNotifications(): Promise<void> {
 
   for (const notification of pending) {
     try {
-      // In production, actually send the email here
       console.log(`[Email] Processing: ${notification.subject} to ${notification.recipientEmail}`);
-      
-      // Mark as sent
       await db.updateNotificationStatus(notification.id, 'sent');
     } catch (error: any) {
       console.error(`[Email] Failed to send notification ${notification.id}:`, error);

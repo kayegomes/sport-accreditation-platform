@@ -56,6 +56,7 @@ export default function UsersPage() {
   const [newRole, setNewRole] = useState<"admin" | "fornecedor" | "consulta">("fornecedor");
   const [newSupplierId, setNewSupplierId] = useState<string>("");
   const [newMustChange, setNewMustChange] = useState(true);
+  const [newSendWelcome, setNewSendWelcome] = useState(true);
 
   const utils = trpc.useUtils();
 
@@ -427,6 +428,10 @@ export default function UsersPage() {
               <Switch checked={newMustChange} onCheckedChange={setNewMustChange} id="mustChange" />
               <Label htmlFor="mustChange" className="cursor-pointer">Exigir troca de senha no primeiro acesso</Label>
             </div>
+            <div className="flex items-center gap-3">
+              <Switch checked={newSendWelcome} onCheckedChange={setNewSendWelcome} id="sendWelcome" />
+              <Label htmlFor="sendWelcome" className="cursor-pointer">Enviar email de boas-vindas com credenciais</Label>
+            </div>
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setShowCreateDialog(false)}>Cancelar</Button>
@@ -443,12 +448,18 @@ export default function UsersPage() {
                   role: newRole,
                   supplierId: newSupplierId ? Number(newSupplierId) : null,
                   mustChangePassword: newMustChange,
+                  sendWelcomeEmail: newSendWelcome,
+                  loginUrl: `${window.location.origin}/login`,
                 }, {
-                  onSuccess: () => {
-                    toast.success("Usuário criado com sucesso!");
+                  onSuccess: (data) => {
+                    if (newSendWelcome) {
+                      toast.success(data.emailSent ? "Usuário criado e email enviado!" : "Usuário criado (email não pôde ser enviado)");
+                    } else {
+                      toast.success("Usuário criado com sucesso!");
+                    }
                     setShowCreateDialog(false);
                     setNewName(""); setNewEmail(""); setNewPassword("");
-                    setNewRole("fornecedor"); setNewSupplierId(""); setNewMustChange(true);
+                    setNewRole("fornecedor"); setNewSupplierId(""); setNewMustChange(true); setNewSendWelcome(true);
                     utils.users.list.invalidate();
                   },
                   onError: (err) => toast.error(err.message || "Erro ao criar usuário"),
