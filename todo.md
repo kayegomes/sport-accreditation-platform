@@ -269,3 +269,9 @@
 ## Bug Fix: AuditLogs key prop
 
 - [x] Corrigir erro "Each child in a list should have a unique key prop" no TableBody de AuditLogs.tsx
+
+## Logo Globo
+
+- [x] Upload da logo Globo para CDN
+- [x] Adicionar logo na tela de Login
+- [x] Adicionar logo na sidebar do DashboardLayout

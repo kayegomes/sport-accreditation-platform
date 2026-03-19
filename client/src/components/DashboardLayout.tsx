@@ -160,9 +160,11 @@ function DashboardLayoutContent({
               </button>
               {!isCollapsed ? (
                 <div className="flex items-center gap-2 min-w-0">
-                  <span className="font-semibold tracking-tight truncate">
-                    Navigation
-                  </span>
+                  <img
+                    src="https://d2xsxph8kpxj0f.cloudfront.net/310419663029118031/hpVFuojJBmTKnZg7RuvxTj/logo-globo_f58a02db.jpg"
+                    alt="Logo Globo"
+                    className="h-8 object-contain rounded-md"
+                  />
                 </div>
               ) : null}
             </div>

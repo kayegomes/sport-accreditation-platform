@@ -6,7 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { trpc } from "@/lib/trpc";
-import { AlertCircle, Eye, EyeOff, Lock } from "lucide-react";
+import { AlertCircle, Eye, EyeOff } from "lucide-react";
 
 export default function Login() {
   const [, setLocation] = useLocation();
@@ -58,9 +58,11 @@ export default function Login() {
       <div className="w-full max-w-md">
         {/* Logo / Header */}
         <div className="text-center mb-8">
-          <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-primary text-primary-foreground mb-4 shadow-lg">
-            <Lock className="h-8 w-8" />
-          </div>
+          <img
+            src="https://d2xsxph8kpxj0f.cloudfront.net/310419663029118031/hpVFuojJBmTKnZg7RuvxTj/logo-globo_f58a02db.jpg"
+            alt="Logo Globo"
+            className="h-16 mx-auto mb-4 object-contain rounded-xl"
+          />
           <h1 className="text-2xl font-bold text-slate-900">SporTV Credenciamento</h1>
           <p className="text-slate-500 mt-1">Plataforma de Gestão de Credenciamentos</p>
         </div>
