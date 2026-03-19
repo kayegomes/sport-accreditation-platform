@@ -183,6 +183,12 @@ export default function Collaborators() {
                       <Badge variant="outline">{collaborator.defaultJobFunctionId}</Badge>
                     </div>
                   )}
+                  {(user?.role === 'admin' || user?.role === 'consulta') && (collaborator as any).supplierName && (
+                    <div>
+                      <p className="text-muted-foreground">Fornecedor</p>
+                      <Badge variant="secondary" className="truncate max-w-full">{(collaborator as any).supplierName}</Badge>
+                    </div>
+                  )}
                   {collaborator.vehicleInfo && (
                     <div>
                       <p className="text-muted-foreground">Veículo</p>

@@ -279,3 +279,7 @@
 ## Bug Fix: Login não redireciona
 
 - [x] Corrigir redirecionamento pós-login: tela de login não navega para tela principal após autenticação
+
+## Bug Fix: Fornecedor ausente na tela de Colaboradores
+
+- [x] Exibir coluna "Fornecedor" na listagem de colaboradores (visão admin)

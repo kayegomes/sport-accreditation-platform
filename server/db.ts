@@ -353,9 +353,27 @@ export async function getCollaboratorsBySupplier(supplierId: number) {
 export async function getAllCollaborators() {
   const db = await getDb();
   if (!db) return [];
-  return await db.select().from(collaborators)
+  const rows = await db
+    .select({
+      id: collaborators.id,
+      supplierId: collaborators.supplierId,
+      supplierName: suppliers.name,
+      name: collaborators.name,
+      cpf: collaborators.cpf,
+      email: collaborators.email,
+      phone: collaborators.phone,
+      photoUrl: collaborators.photoUrl,
+      defaultJobFunctionId: collaborators.defaultJobFunctionId,
+      vehicleInfo: collaborators.vehicleInfo,
+      active: collaborators.active,
+      createdAt: collaborators.createdAt,
+      updatedAt: collaborators.updatedAt,
+    })
+    .from(collaborators)
+    .leftJoin(suppliers, eq(collaborators.supplierId, suppliers.id))
     .where(eq(collaborators.active, true))
     .orderBy(collaborators.name);
+  return rows;
 }
 
 export async function updateCollaborator(id: number, data: Partial<InsertCollaborator>) {
