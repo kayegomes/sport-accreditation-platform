@@ -64,7 +64,12 @@ export default function DashboardLayout({
 
   useEffect(() => {
     if (!loading && !user) {
-      redirectTo("/login");
+      // Small delay to avoid race condition when navigating from Login page
+      // (auth cache may not be populated yet during the first render after login)
+      const timer = setTimeout(() => {
+        redirectTo("/login");
+      }, 100);
+      return () => clearTimeout(timer);
     }
   }, [loading, user, redirectTo]);
 

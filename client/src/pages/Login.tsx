@@ -38,14 +38,20 @@ export default function Login() {
         return;
       }
 
-      // Invalidate auth cache so useAuth() picks up the new session
-      await utils.auth.me.invalidate();
+      // Set auth cache immediately so DashboardLayout doesn't redirect back to /login
+      // while the invalidate refetch is in flight (race condition fix)
+      if (data.user) {
+        utils.auth.me.setData(undefined, data.user as any);
+      }
 
       if (data.mustChangePassword) {
         setLocation("/trocar-senha");
       } else {
         setLocation("/");
       }
+
+      // Refetch in background to get full user object
+      utils.auth.me.invalidate();
     } catch {
       setError("Erro de conexão. Tente novamente.");
     } finally {

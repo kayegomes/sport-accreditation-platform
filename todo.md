@@ -275,3 +275,7 @@
 - [x] Upload da logo Globo para CDN
 - [x] Adicionar logo na tela de Login
 - [x] Adicionar logo na sidebar do DashboardLayout
+
+## Bug Fix: Login não redireciona
+
+- [x] Corrigir redirecionamento pós-login: tela de login não navega para tela principal após autenticação
