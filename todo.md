@@ -292,3 +292,19 @@
 ## Bug Fix: Email de boas-vindas não enviado
 
 - [x] Diagnosticar e corrigir erro de envio de email via Resend
+
+## Melhoria dos Logs de Auditoria
+
+- [x] Substituir textos técnicos por descrições amigáveis (ex: "accreditation.update" → "Credenciamento aprovado")
+- [x] Adicionar ícones/badges de categoria por tipo de ação
+- [x] Exibir nome do usuário afetado e entidade de forma clara
+
+## Novo Perfil "Gestor"
+
+- [x] Adicionar role 'gestor' no enum do schema (drizzle/schema.ts)
+- [x] Migrar banco com pnpm db:push
+- [x] Atualizar procedure auth.createUser para aceitar role 'gestor'
+- [x] Atualizar procedure users.updateRole para aceitar role 'gestor'
+- [x] Controlar acesso nas procedures: gestor acessa Usuários, Eventos e Fornecedores
+- [x] Atualizar sidebar para exibir itens corretos por perfil (admin/gestor/fornecedor/consulta)
+- [x] Proteger rotas frontend por perfil

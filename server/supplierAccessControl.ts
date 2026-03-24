@@ -56,8 +56,8 @@ export async function checkCollaboratorAccess(ctx: TrpcContext, collaboratorId: 
     });
   }
 
-  // Admin can access all collaborators
-  if (ctx.user.role === "admin") {
+  // Admin and gestor can access all collaborators
+  if (ctx.user.role === "admin" || ctx.user.role === "gestor") {
     return true;
   }
 
@@ -108,14 +108,14 @@ export async function requireAdmin(ctx: TrpcContext) {
     });
   }
 
-  if (ctx.user.role !== "admin") {
+  if (ctx.user.role !== "admin" && ctx.user.role !== "gestor") {
     await createAuditLog({
       userId: ctx.user.id,
       userName: ctx.user.name || "Unknown",
       action: "ACCESS_DENIED",
       entityType: "ADMIN_FUNCTION",
       details: JSON.stringify({
-        reason: "Non-admin user trying to access admin function",
+        reason: "Non-admin/gestor user trying to access admin function",
         userRole: ctx.user.role,
       }),
       ipAddress: ctx.req.headers["x-forwarded-for"] as string || ctx.req.headers["x-real-ip"] as string || "unknown",
@@ -124,7 +124,7 @@ export async function requireAdmin(ctx: TrpcContext) {
 
     throw new TRPCError({
       code: "FORBIDDEN",
-      message: "Acesso negado. Apenas administradores podem executar esta ação.",
+      message: "Acesso negado. Apenas administradores e gestores podem executar esta ação.",
     });
   }
 

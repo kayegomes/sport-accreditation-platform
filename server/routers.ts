@@ -20,6 +20,14 @@ const adminProcedure = protectedProcedure.use(({ ctx, next }) => {
   return next({ ctx });
 });
 
+// Gestor: acesso a Usuários, Eventos e Fornecedores (sem aprovação de credenciamentos)
+const gestorOrAdminProcedure = protectedProcedure.use(({ ctx, next }) => {
+  if (ctx.user.role !== 'admin' && ctx.user.role !== 'gestor') {
+    throw new TRPCError({ code: 'FORBIDDEN', message: 'Acesso restrito a gestores e administradores' });
+  }
+  return next({ ctx });
+});
+
 const fornecedorProcedure = protectedProcedure.use(({ ctx, next }) => {
   if (ctx.user.role !== 'fornecedor' && ctx.user.role !== 'admin') {
     throw new TRPCError({ code: 'FORBIDDEN', message: 'Acesso restrito a fornecedores' });
@@ -94,7 +102,7 @@ export const appRouter = router({
         name: z.string().min(1),
         email: z.string().email(),
         password: z.string().min(8),
-        role: z.enum(['admin', 'fornecedor', 'consulta']).default('fornecedor'),
+        role: z.enum(['admin', 'gestor', 'fornecedor', 'consulta']).default('fornecedor'),
         supplierId: z.number().nullable().optional(),
         mustChangePassword: z.boolean().default(true),
         sendWelcomeEmail: z.boolean().default(true),
@@ -151,7 +159,7 @@ export const appRouter = router({
         return await db.getSupplierById(input.id);
       }),
     
-    create: adminProcedure
+    create: gestorOrAdminProcedure
       .input(z.object({
         name: z.string().min(1),
         cnpj: z.string().optional(),
@@ -170,7 +178,7 @@ export const appRouter = router({
         return { success: true, id: Number(result[0].insertId) };
       }),
     
-    update: adminProcedure
+    update: gestorOrAdminProcedure
       .input(z.object({
         id: z.number(),
         name: z.string().min(1).optional(),
@@ -189,7 +197,7 @@ export const appRouter = router({
         return { success: true };
       }),
     
-    delete: adminProcedure
+    delete: gestorOrAdminProcedure
       .input(z.object({ id: z.number() }))
       .mutation(async ({ input, ctx }) => {
         await db.deleteSupplier(input.id);
@@ -293,7 +301,7 @@ export const appRouter = router({
         return await db.searchEvents(input);
       }),
     
-    create: adminProcedure
+    create: gestorOrAdminProcedure
       .input(z.object({
         name: z.string().min(1),
         wo: z.string().optional(),
@@ -321,7 +329,7 @@ export const appRouter = router({
         return { success: true, id: Number(result[0].insertId) };
       }),
     
-    update: adminProcedure
+    update: gestorOrAdminProcedure
       .input(z.object({
         id: z.number(),
         name: z.string().min(1).optional(),
@@ -358,7 +366,7 @@ export const appRouter = router({
         return await db.getEventFunctionLimits(input.eventId);
       }),
     
-    setFunctionLimit: adminProcedure
+    setFunctionLimit: gestorOrAdminProcedure
       .input(z.object({
         eventId: z.number(),
         jobFunctionId: z.number(),
@@ -372,7 +380,7 @@ export const appRouter = router({
         return { success: true, id: Number(result[0].insertId) };
       }),
     
-    delete: adminProcedure
+    delete: gestorOrAdminProcedure
       .input(z.object({ id: z.number() }))
       .mutation(async ({ input, ctx }) => {
         await db.deleteEvent(input.id);
@@ -387,8 +395,8 @@ export const appRouter = router({
   
   collaborators: router({
     list: protectedProcedure.query(async ({ ctx }) => {
-      // Admin sees all, fornecedor sees only their own
-      if (ctx.user.role === 'admin' || ctx.user.role === 'consulta') {
+      // Admin and gestor see all, fornecedor sees only their own
+      if (ctx.user.role === 'admin' || ctx.user.role === 'consulta' || ctx.user.role === 'gestor') {
         return await db.getAllCollaborators();
       } else if (ctx.user.supplierId) {
         return await db.getCollaboratorsBySupplier(ctx.user.supplierId);
@@ -758,14 +766,14 @@ export const appRouter = router({
   // USER MANAGEMENT (admin only)
   // ============================================================================
   users: router({
-    list: adminProcedure.query(async () => {
+    list: gestorOrAdminProcedure.query(async () => {
       return await db.getAllUsersWithSupplier();
     }),
 
     update: adminProcedure
       .input(z.object({
         userId: z.number(),
-        role: z.enum(['admin', 'fornecedor', 'consulta']).optional(),
+        role: z.enum(['admin', 'gestor', 'fornecedor', 'consulta']).optional(),
         supplierId: z.number().nullable().optional(),
         active: z.boolean().optional(),
       }))

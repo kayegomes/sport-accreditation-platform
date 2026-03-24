@@ -73,7 +73,7 @@ export default function Events() {
             Gerencie eventos esportivos e credenciamento
           </p>
         </div>
-        {user?.role === 'admin' && (
+        {(user?.role === 'admin' || user?.role === 'gestor') && (
           <Button onClick={() => {
             setSelectedEvent(null);
             setFormOpen(true);
@@ -101,7 +101,7 @@ export default function Events() {
                 </div>
               </CardHeader>
               <CardContent>
-                {user?.role === 'admin' && (
+                {(user?.role === 'admin' || user?.role === 'gestor') && (
                   <div className="flex gap-2 mb-4">
                     <Button
                       size="sm"

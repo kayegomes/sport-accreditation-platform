@@ -20,7 +20,7 @@ type UserRow = {
   id: number;
   name: string | null;
   email: string | null;
-  role: "admin" | "fornecedor" | "consulta";
+  role: "admin" | "gestor" | "fornecedor" | "consulta";
   supplierId: number | null;
   active: boolean;
   createdAt: Date;
@@ -30,12 +30,14 @@ type UserRow = {
 
 const ROLE_LABELS: Record<string, string> = {
   admin: "Administrador",
+  gestor: "Gestor",
   fornecedor: "Fornecedor",
   consulta: "Consulta",
 };
 
 const ROLE_COLORS: Record<string, "default" | "secondary" | "outline"> = {
   admin: "default",
+  gestor: "secondary",
   fornecedor: "secondary",
   consulta: "outline",
 };
@@ -45,7 +47,7 @@ export default function UsersPage() {
   const [searchTerm, setSearchTerm] = useState("");
   const [roleFilter, setRoleFilter] = useState("ALL");
   const [editingUser, setEditingUser] = useState<UserRow | null>(null);
-  const [editRole, setEditRole] = useState<"admin" | "fornecedor" | "consulta">("fornecedor");
+  const [editRole, setEditRole] = useState<"admin" | "gestor" | "fornecedor" | "consulta">("fornecedor");
   const [editSupplierId, setEditSupplierId] = useState<string>("");
   const [editActive, setEditActive] = useState(true);
   // Create user state
@@ -53,7 +55,7 @@ export default function UsersPage() {
   const [newName, setNewName] = useState("");
   const [newEmail, setNewEmail] = useState("");
   const [newPassword, setNewPassword] = useState("");
-  const [newRole, setNewRole] = useState<"admin" | "fornecedor" | "consulta">("fornecedor");
+  const [newRole, setNewRole] = useState<"admin" | "gestor" | "fornecedor" | "consulta">("fornecedor");
   const [newSupplierId, setNewSupplierId] = useState<string>("");
   const [newMustChange, setNewMustChange] = useState(true);
   const [newSendWelcome, setNewSendWelcome] = useState(true);
@@ -61,11 +63,11 @@ export default function UsersPage() {
   const utils = trpc.useUtils();
 
   const { data: users, isLoading } = trpc.users.list.useQuery(undefined, {
-    enabled: !authLoading && currentUser?.role === "admin",
+    enabled: !authLoading && (currentUser?.role === "admin" || currentUser?.role === "gestor"),
   });
 
   const { data: suppliers } = trpc.suppliers.list.useQuery(undefined, {
-    enabled: !authLoading && currentUser?.role === "admin",
+    enabled: !authLoading && (currentUser?.role === "admin" || currentUser?.role === "gestor"),
   });
 
   const createUser = trpc.auth.createUser.useMutation();
@@ -112,10 +114,11 @@ export default function UsersPage() {
 
   // Stats
   const stats = useMemo(() => {
-    if (!users) return { total: 0, admins: 0, fornecedores: 0, consultas: 0, inactive: 0 };
+    if (!users) return { total: 0, admins: 0, gestores: 0, fornecedores: 0, consultas: 0, inactive: 0 };
     return {
       total: users.length,
       admins: users.filter((u) => u.role === "admin").length,
+      gestores: users.filter((u) => u.role === "gestor").length,
       fornecedores: users.filter((u) => u.role === "fornecedor").length,
       consultas: users.filter((u) => u.role === "consulta").length,
       inactive: users.filter((u) => !u.active).length,
@@ -132,12 +135,12 @@ export default function UsersPage() {
     );
   }
 
-  if (currentUser?.role !== "admin") {
+  if (currentUser?.role !== "admin" && currentUser?.role !== "gestor") {
     return (
       <DashboardLayout>
         <Alert>
           <AlertCircle className="h-4 w-4" />
-          <AlertDescription>Acesso restrito a administradores.</AlertDescription>
+          <AlertDescription>Acesso restrito a administradores e gestores.</AlertDescription>
         </Alert>
       </DashboardLayout>
     );
@@ -233,6 +236,7 @@ export default function UsersPage() {
                 <SelectContent>
                   <SelectItem value="ALL">Todos os perfis</SelectItem>
                   <SelectItem value="admin">Administrador</SelectItem>
+                  <SelectItem value="gestor">Gestor</SelectItem>
                   <SelectItem value="fornecedor">Fornecedor</SelectItem>
                   <SelectItem value="consulta">Consulta</SelectItem>
                 </SelectContent>
@@ -325,12 +329,14 @@ export default function UsersPage() {
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="admin">Administrador</SelectItem>
+                  <SelectItem value="gestor">Gestor</SelectItem>
                   <SelectItem value="fornecedor">Fornecedor</SelectItem>
                   <SelectItem value="consulta">Consulta (somente leitura)</SelectItem>
                 </SelectContent>
               </Select>
               <p className="text-xs text-muted-foreground">
                 {editRole === "admin" && "Acesso total: pode gerenciar eventos, usuários e credenciamentos."}
+                {editRole === "gestor" && "Pode gerenciar usuários, eventos e fornecedores, mas não aprova credenciamentos."}
                 {editRole === "fornecedor" && "Pode cadastrar colaboradores e veículos nos eventos vinculados."}
                 {editRole === "consulta" && "Apenas visualização. Não pode criar ou editar dados."}
               </p>
@@ -406,6 +412,7 @@ export default function UsersPage() {
                 <SelectTrigger><SelectValue /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value="admin">Administrador</SelectItem>
+                  <SelectItem value="gestor">Gestor</SelectItem>
                   <SelectItem value="fornecedor">Fornecedor</SelectItem>
                   <SelectItem value="consulta">Consulta</SelectItem>
                 </SelectContent>

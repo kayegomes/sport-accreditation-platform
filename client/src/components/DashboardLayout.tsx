@@ -27,18 +27,18 @@ import { useLocation } from "wouter";
 import { DashboardLayoutSkeleton } from './DashboardLayoutSkeleton';
 
 const menuItems = [
-  { icon: LayoutDashboard, label: "Dashboard", path: "/" },
-  { icon: Calendar, label: "Eventos", path: "/eventos" },
-  { icon: Users, label: "Colaboradores", path: "/colaboradores" },
-  { icon: UserCheck, label: "Credenciamentos", path: "/credenciamentos" },
-  { icon: Car, label: "Veículos", path: "/veiculos" },
-  { icon: UserCog, label: "Usuários", path: "/usuarios", adminOnly: true },
-  { icon: Shield, label: "Acesso a Eventos", path: "/acesso-eventos", adminOnly: true },
-  { icon: Building2, label: "Fornecedores", path: "/fornecedores", adminOnly: true },
-  { icon: Briefcase, label: "Funções", path: "/funcoes", adminOnly: true },
-  { icon: FileText, label: "Logs de Auditoria", path: "/logs", adminOnly: true },
-  { icon: BarChart3, label: "Relatórios", path: "/relatorios" },
-  { icon: Search, label: "Consulta Pública", path: "/consulta", external: true },
+  { icon: LayoutDashboard, label: "Dashboard", path: "/", roles: ['admin', 'gestor', 'fornecedor', 'consulta'] },
+  { icon: Calendar, label: "Eventos", path: "/eventos", roles: ['admin', 'gestor', 'fornecedor', 'consulta'] },
+  { icon: Users, label: "Colaboradores", path: "/colaboradores", roles: ['admin', 'gestor', 'fornecedor', 'consulta'] },
+  { icon: UserCheck, label: "Credenciamentos", path: "/credenciamentos", roles: ['admin', 'gestor', 'fornecedor', 'consulta'] },
+  { icon: Car, label: "Veículos", path: "/veiculos", roles: ['admin', 'gestor', 'fornecedor', 'consulta'] },
+  { icon: UserCog, label: "Usuários", path: "/usuarios", roles: ['admin', 'gestor'] },
+  { icon: Shield, label: "Acesso a Eventos", path: "/acesso-eventos", roles: ['admin', 'gestor'] },
+  { icon: Building2, label: "Fornecedores", path: "/fornecedores", roles: ['admin', 'gestor'] },
+  { icon: Briefcase, label: "Funções", path: "/funcoes", roles: ['admin'] },
+  { icon: FileText, label: "Logs de Auditoria", path: "/logs", roles: ['admin'] },
+  { icon: BarChart3, label: "Relatórios", path: "/relatorios", roles: ['admin', 'gestor', 'consulta'] },
+  { icon: Search, label: "Consulta Pública", path: "/consulta", external: true, roles: ['admin', 'gestor', 'fornecedor', 'consulta'] },
 ];
 
 const SIDEBAR_WIDTH_KEY = "sidebar-width";
@@ -177,7 +177,7 @@ function DashboardLayoutContent({
 
           <SidebarContent className="gap-0">
             <SidebarMenu className="px-2 py-1">
-              {menuItems.filter(item => !item.adminOnly || user?.role === 'admin').map(item => {
+              {menuItems.filter(item => !item.roles || item.roles.includes(user?.role ?? '')).map(item => {
                 const isActive = location === item.path;
                 return (
                   <SidebarMenuItem key={item.path}>
