@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -53,7 +54,7 @@ interface EventFormProps {
 
 export function EventForm({ open, onOpenChange, event }: EventFormProps) {
   const utils = trpc.useUtils();
-  
+
   const form = useForm<EventFormValues>({
     resolver: zodResolver(eventFormSchema),
     defaultValues: event ? {
@@ -78,6 +79,26 @@ export function EventForm({ open, onOpenChange, event }: EventFormProps) {
       notes: "",
     },
   });
+
+  // Watch eventDate to auto-calculate deadlines (only for new events)
+  const eventDate = form.watch("eventDate");
+  useEffect(() => {
+    if (!event && eventDate) {
+      // Parse date as local date to avoid timezone shifting
+      const [year, month, day] = eventDate.split("-").map(Number);
+      const date = new Date(year, month - 1, day);
+
+      // Default registration deadline: D-4
+      const deadline = new Date(date);
+      deadline.setDate(date.getDate() - 4);
+      form.setValue("registrationDeadline", deadline.toISOString().split('T')[0]);
+
+      // Default credential release: D-3
+      const release = new Date(date);
+      release.setDate(date.getDate() - 3);
+      form.setValue("credentialReleaseDate", release.toISOString().split('T')[0]);
+    }
+  }, [eventDate, event, form]);
 
   const createMutation = trpc.events.create.useMutation({
     onSuccess: () => {
@@ -150,6 +171,11 @@ export function EventForm({ open, onOpenChange, event }: EventFormProps) {
                     <FormControl>
                       <Input type="date" {...field} />
                     </FormControl>
+                    {!event && (
+                      <FormDescription>
+                        Prazo e liberação serão calculados automaticamente
+                      </FormDescription>
+                    )}
                     <FormMessage />
                   </FormItem>
                 )}
@@ -180,7 +206,7 @@ export function EventForm({ open, onOpenChange, event }: EventFormProps) {
                     <FormControl>
                       <Input type="date" {...field} />
                     </FormControl>
-                    <FormDescription>D-4 do evento</FormDescription>
+                    <FormDescription>D-4 do evento (calculado automaticamente)</FormDescription>
                     <FormMessage />
                   </FormItem>
                 )}
@@ -195,7 +221,7 @@ export function EventForm({ open, onOpenChange, event }: EventFormProps) {
                     <FormControl>
                       <Input type="date" {...field} />
                     </FormControl>
-                    <FormDescription>D-3 do evento</FormDescription>
+                    <FormDescription>D-3 do evento (calculado automaticamente)</FormDescription>
                     <FormMessage />
                   </FormItem>
                 )}
@@ -277,7 +303,7 @@ export function EventForm({ open, onOpenChange, event }: EventFormProps) {
                 <FormItem>
                   <FormLabel>Observações</FormLabel>
                   <FormControl>
-                    <Textarea 
+                    <Textarea
                       placeholder="Informações adicionais sobre o evento"
                       className="resize-none"
                       rows={3}

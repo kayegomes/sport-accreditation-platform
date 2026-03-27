@@ -308,3 +308,22 @@
 - [x] Controlar acesso nas procedures: gestor acessa Usuários, Eventos e Fornecedores
 - [x] Atualizar sidebar para exibir itens corretos por perfil (admin/gestor/fornecedor/consulta)
 - [x] Proteger rotas frontend por perfil
+
+## Merge GitHub: Deadlines Automáticos e Seleção em Massa
+
+- [ ] Analisar arquivos modificados no GitHub e identificar novas funcionalidades
+- [ ] Mesclar deadlines automáticos no schema e backend
+- [ ] Mesclar seleção em massa no frontend
+- [ ] Verificar TypeScript e reinstalar dependências se necessário
+
+## Merge GitHub: Deadlines Automáticos e Seleção em Massa
+
+- [x] Implementar cálculo automático de Prazo de Cadastro (D-4) ao preencher data do evento
+- [x] Implementar cálculo automático de Liberação de Credenciais (D-3) ao preencher data do evento
+- [x] Exibir alerta quando prazo de cadastro já encerrou na página de Credenciamentos
+- [x] Bloquear fornecedores de adicionar credenciamentos após prazo (admin pode continuar)
+- [x] Mostrar badge "Prazo Encerrado" no seletor de eventos
+- [x] Adicionar seleção em massa de colaboradores credenciados (checkboxes + Aprovar/Rejeitar Selecionados)
+- [x] Adicionar seleção em massa de veículos vinculados ao evento (checkboxes + Aprovar/Rejeitar Selecionados)
+- [x] Botão "Selecionar Todos" / "Desmarcar Todos" para colaboradores credenciados
+- [x] Botão "Selecionar Todos" / "Desmarcar Todos" para veículos vinculados
