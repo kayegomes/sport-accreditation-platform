@@ -365,6 +365,7 @@ export async function getAllCollaborators() {
       photoUrl: collaborators.photoUrl,
       defaultJobFunctionId: collaborators.defaultJobFunctionId,
       vehicleInfo: collaborators.vehicleInfo,
+      access: collaborators.access,
       active: collaborators.active,
       createdAt: collaborators.createdAt,
       updatedAt: collaborators.updatedAt,

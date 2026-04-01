@@ -31,17 +31,33 @@ import {
 } from "@/components/ui/select";
 import { toast } from "sonner";
 
-const collaboratorFormSchema = z.object({
+// Schema para criação: campos obrigatórios
+const createCollaboratorSchema = z.object({
   name: z.string().min(3, "Nome deve ter pelo menos 3 caracteres"),
   cpf: z.string().regex(/^\d{11}$/, "CPF deve conter 11 dígitos"),
   email: z.string().email("Email inválido"),
   phone: z.string().min(10, "Telefone inválido"),
   jobFunctionId: z.number().optional(),
   vehicleInfo: z.string().optional(),
+  access: z.string().optional(),
   photo: z.string().optional(),
 });
 
-type CollaboratorFormValues = z.infer<typeof collaboratorFormSchema>;
+// Schema para edição inteligente: todos os campos opcionais (enviar apenas o que mudou)
+const editCollaboratorSchema = z.object({
+  name: z.string().min(3, "Nome deve ter pelo menos 3 caracteres").optional().or(z.literal("")),
+  cpf: z.string().regex(/^\d{11}$/, "CPF deve conter 11 dígitos").optional().or(z.literal("")),
+  email: z.string().email("Email inválido").optional().or(z.literal("")),
+  phone: z.string().min(10, "Telefone inválido").optional().or(z.literal("")),
+  jobFunctionId: z.number().optional(),
+  vehicleInfo: z.string().optional(),
+  access: z.string().optional(),
+  photo: z.string().optional(),
+});
+
+type CreateCollaboratorValues = z.infer<typeof createCollaboratorSchema>;
+type EditCollaboratorValues = z.infer<typeof editCollaboratorSchema>;
+type CollaboratorFormValues = CreateCollaboratorValues | EditCollaboratorValues;
 
 interface CollaboratorFormProps {
   open: boolean;
@@ -52,23 +68,26 @@ interface CollaboratorFormProps {
 export function CollaboratorForm({ open, onOpenChange, collaborator }: CollaboratorFormProps) {
   const utils = trpc.useUtils();
   const { data: jobFunctions } = trpc.jobFunctions.list.useQuery();
-  
+  const isEditing = !!collaborator;
+
   const form = useForm<CollaboratorFormValues>({
-    resolver: zodResolver(collaboratorFormSchema),
+    resolver: zodResolver(isEditing ? editCollaboratorSchema : createCollaboratorSchema),
     defaultValues: collaborator ? {
-      name: collaborator.name,
-      cpf: collaborator.cpf,
-      email: collaborator.email,
-      phone: collaborator.phone,
-      jobFunctionId: collaborator.jobFunctionId || undefined,
+      name: collaborator.name || "",
+      cpf: collaborator.cpf || "",
+      email: collaborator.email || "",
+      phone: collaborator.phone || "",
+      jobFunctionId: collaborator.defaultJobFunctionId || collaborator.jobFunctionId || undefined,
       vehicleInfo: collaborator.vehicleInfo || "",
-      photo: collaborator.photo || "",
+      access: collaborator.access || "",
+      photo: collaborator.photoUrl || collaborator.photo || "",
     } : {
       name: "",
       cpf: "",
       email: "",
       phone: "",
       vehicleInfo: "",
+      access: "",
       photo: "",
     },
   });
@@ -99,12 +118,16 @@ export function CollaboratorForm({ open, onOpenChange, collaborator }: Collabora
 
   const onSubmit = (data: CollaboratorFormValues) => {
     if (collaborator) {
-      updateMutation.mutate({
-        id: collaborator.id,
-        ...data,
+      // Edição inteligente: enviar apenas campos não-vazios que foram alterados
+      const updateData: Record<string, any> = { id: collaborator.id };
+      Object.entries(data).forEach(([key, value]) => {
+        if (value !== "" && value !== undefined) {
+          updateData[key] = value;
+        }
       });
+      updateMutation.mutate(updateData as any);
     } else {
-      createMutation.mutate(data);
+      createMutation.mutate(data as CreateCollaboratorValues);
     }
   };
 
@@ -114,7 +137,9 @@ export function CollaboratorForm({ open, onOpenChange, collaborator }: Collabora
         <DialogHeader>
           <DialogTitle>{collaborator ? "Editar Colaborador" : "Novo Colaborador"}</DialogTitle>
           <DialogDescription>
-            {collaborator ? "Atualize as informações do colaborador" : "Preencha os dados para cadastrar um novo colaborador"}
+            {collaborator
+              ? "Atualize apenas os campos que deseja alterar. Campos em branco serão mantidos com os valores atuais."
+              : "Preencha os dados para cadastrar um novo colaborador"}
           </DialogDescription>
         </DialogHeader>
 
@@ -125,7 +150,7 @@ export function CollaboratorForm({ open, onOpenChange, collaborator }: Collabora
               name="name"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Nome Completo *</FormLabel>
+                  <FormLabel>Nome Completo {!isEditing && "*"}</FormLabel>
                   <FormControl>
                     <Input placeholder="Ex: João Silva Santos" {...field} />
                   </FormControl>
@@ -140,10 +165,10 @@ export function CollaboratorForm({ open, onOpenChange, collaborator }: Collabora
                 name="cpf"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>CPF *</FormLabel>
+                    <FormLabel>CPF {!isEditing && "*"}</FormLabel>
                     <FormControl>
-                      <Input 
-                        placeholder="12345678901" 
+                      <Input
+                        placeholder="12345678901"
                         maxLength={11}
                         {...field}
                         onChange={(e) => {
@@ -163,7 +188,7 @@ export function CollaboratorForm({ open, onOpenChange, collaborator }: Collabora
                 name="phone"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Telefone *</FormLabel>
+                    <FormLabel>Telefone {!isEditing && "*"}</FormLabel>
                     <FormControl>
                       <Input placeholder="11999999999" {...field} />
                     </FormControl>
@@ -178,7 +203,7 @@ export function CollaboratorForm({ open, onOpenChange, collaborator }: Collabora
               name="email"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Email *</FormLabel>
+                  <FormLabel>Email {!isEditing && "*"}</FormLabel>
                   <FormControl>
                     <Input type="email" placeholder="joao@example.com" {...field} />
                   </FormControl>
@@ -193,8 +218,8 @@ export function CollaboratorForm({ open, onOpenChange, collaborator }: Collabora
               render={({ field }) => (
                 <FormItem>
                   <FormLabel>Função</FormLabel>
-                  <Select 
-                    onValueChange={(value) => field.onChange(Number(value))} 
+                  <Select
+                    onValueChange={(value) => field.onChange(Number(value))}
                     value={field.value?.toString()}
                   >
                     <FormControl>
@@ -217,12 +242,27 @@ export function CollaboratorForm({ open, onOpenChange, collaborator }: Collabora
 
             <FormField
               control={form.control}
+              name="access"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Acesso</FormLabel>
+                  <FormControl>
+                    <Input placeholder="Ex: Área de Transmissão, Campo, Cabine" {...field} />
+                  </FormControl>
+                  <FormDescription>Área de acesso do colaborador no evento</FormDescription>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
+            <FormField
+              control={form.control}
               name="vehicleInfo"
               render={({ field }) => (
                 <FormItem>
                   <FormLabel>Informações do Veículo</FormLabel>
                   <FormControl>
-                    <Textarea 
+                    <Textarea
                       placeholder="Modelo, placa, cor (se aplicável)"
                       className="resize-none"
                       rows={2}

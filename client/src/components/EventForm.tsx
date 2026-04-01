@@ -32,7 +32,8 @@ import {
 } from "@/components/ui/select";
 import { toast } from "sonner";
 
-const eventFormSchema = z.object({
+// Schema para criação: campos obrigatórios
+const createEventSchema = z.object({
   name: z.string().min(3, "Nome deve ter pelo menos 3 caracteres"),
   eventDate: z.string().min(1, "Data do evento é obrigatória"),
   registrationDeadline: z.string().min(1, "Prazo de cadastro é obrigatório"),
@@ -44,7 +45,22 @@ const eventFormSchema = z.object({
   notes: z.string().optional(),
 });
 
-type EventFormValues = z.infer<typeof eventFormSchema>;
+// Schema para edição inteligente: todos os campos opcionais
+const editEventSchema = z.object({
+  name: z.string().min(3, "Nome deve ter pelo menos 3 caracteres").optional().or(z.literal("")),
+  eventDate: z.string().min(1, "Data do evento é obrigatória").optional().or(z.literal("")),
+  registrationDeadline: z.string().min(1, "Prazo de cadastro é obrigatório").optional().or(z.literal("")),
+  credentialReleaseDate: z.string().min(1, "Data de liberação é obrigatória").optional().or(z.literal("")),
+  location: z.string().optional(),
+  wo: z.string().optional(),
+  federation: z.string().optional(),
+  eventType: z.string().optional(),
+  notes: z.string().optional(),
+});
+
+type CreateEventValues = z.infer<typeof createEventSchema>;
+type EditEventValues = z.infer<typeof editEventSchema>;
+type EventFormValues = CreateEventValues | EditEventValues;
 
 interface EventFormProps {
   open: boolean;
@@ -54,9 +70,10 @@ interface EventFormProps {
 
 export function EventForm({ open, onOpenChange, event }: EventFormProps) {
   const utils = trpc.useUtils();
+  const isEditing = !!event;
 
   const form = useForm<EventFormValues>({
-    resolver: zodResolver(eventFormSchema),
+    resolver: zodResolver(isEditing ? editEventSchema : createEventSchema),
     defaultValues: event ? {
       name: event.name,
       eventDate: new Date(event.eventDate).toISOString().split('T')[0],
@@ -126,12 +143,16 @@ export function EventForm({ open, onOpenChange, event }: EventFormProps) {
 
   const onSubmit = (data: EventFormValues) => {
     if (event) {
-      updateMutation.mutate({
-        id: event.id,
-        ...data,
+      // Edição inteligente: enviar apenas campos não-vazios
+      const updateData: Record<string, any> = { id: event.id };
+      Object.entries(data).forEach(([key, value]) => {
+        if (value !== "" && value !== undefined) {
+          updateData[key] = value;
+        }
       });
+      updateMutation.mutate(updateData as any);
     } else {
-      createMutation.mutate(data);
+      createMutation.mutate(data as CreateEventValues);
     }
   };
 

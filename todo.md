@@ -311,10 +311,10 @@
 
 ## Merge GitHub: Deadlines Automáticos e Seleção em Massa
 
-- [ ] Analisar arquivos modificados no GitHub e identificar novas funcionalidades
-- [ ] Mesclar deadlines automáticos no schema e backend
-- [ ] Mesclar seleção em massa no frontend
-- [ ] Verificar TypeScript e reinstalar dependências se necessário
+- [x] Analisar arquivos modificados no GitHub e identificar novas funcionalidades
+- [x] Mesclar deadlines automáticos no schema e backend
+- [x] Mesclar seleção em massa no frontend
+- [x] Verificar TypeScript e reinstalar dependências se necessário
 
 ## Merge GitHub: Deadlines Automáticos e Seleção em Massa
 
@@ -327,3 +327,13 @@
 - [x] Adicionar seleção em massa de veículos vinculados ao evento (checkboxes + Aprovar/Rejeitar Selecionados)
 - [x] Botão "Selecionar Todos" / "Desmarcar Todos" para colaboradores credenciados
 - [x] Botão "Selecionar Todos" / "Desmarcar Todos" para veículos vinculados
+
+## Merge GitHub: Exportação Estruturada e Edição Inteligente
+
+- [x] Atualizar AccreditationExportData com campos supplierName, location, confronto, access, eventDate
+- [x] Atualizar generateAccreditationsExcel para layout estruturado (cabeçalho CAMPEONATO/CONFRONTO/LOCAL + tabela EMPRESA/NOME/CPF/FUNÇÃO/ACESSO/STATUS)
+- [x] Atualizar exportAccreditations no exportRouters para incluir supplier e campos extras
+- [x] Adicionar campo access na tabela collaborators (schema + migração)
+- [x] Atualizar CollaboratorForm com schema Zod opcional (edição parcial) e campo access
+- [x] Atualizar EventForm com schema Zod opcional (edição parcial)
+- [x] Atualizar procedures collaborators.update e events.update para aceitar campos parciais

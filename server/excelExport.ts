@@ -16,8 +16,13 @@ interface CollaboratorExportData {
 interface AccreditationExportData {
   collaboratorName: string;
   collaboratorCPF: string;
+  supplierName: string;
   eventName: string;
+  eventDate: string;
+  location: string;
+  confronto: string;
   jobFunctionName: string;
+  access: string;
   status: string;
   createdAt: Date;
   approvedAt?: Date | null;
@@ -91,75 +96,78 @@ export async function generateAccreditationsExcel(
   const workbook = new ExcelJS.Workbook();
   const worksheet = workbook.addWorksheet('Credenciamentos');
 
-  // Define columns
-  worksheet.columns = [
-    { header: 'Nome', key: 'collaboratorName', width: 30 },
-    { header: 'CPF', key: 'collaboratorCPF', width: 15 },
-    { header: 'Evento', key: 'eventName', width: 30 },
-    { header: 'Função', key: 'jobFunctionName', width: 20 },
-    { header: 'Status', key: 'status', width: 15 },
-    { header: 'Data de Cadastro', key: 'createdAt', width: 20 },
-    { header: 'Data de Aprovação', key: 'approvedAt', width: 20 },
-  ];
+  if (accreditations.length > 0) {
+    const first = accreditations[0];
 
-  // Style header row
-  worksheet.getRow(1).font = { bold: true };
-  worksheet.getRow(1).fill = {
-    type: 'pattern',
-    pattern: 'solid',
-    fgColor: { argb: 'FF70AD47' },
-  };
-  worksheet.getRow(1).font = { bold: true, color: { argb: 'FFFFFFFF' } };
+    // Header Info (Rows 2-4)
+    worksheet.getCell('B2').value = 'CAMPEONATO';
+    worksheet.getCell('B2').font = { bold: true };
+    worksheet.getCell('E2').value = first.eventName;
 
-  // Add data with formatting
-  accreditations.forEach(acc => {
-    const row = worksheet.addRow({
-      ...acc,
-      createdAt: acc.createdAt,
-      approvedAt: acc.approvedAt || '',
+    worksheet.getCell('B3').value = 'CONFRONTO';
+    worksheet.getCell('B3').font = { bold: true };
+    worksheet.getCell('E3').value = first.confronto || '';
+
+    worksheet.getCell('B4').value = 'LOCAL';
+    worksheet.getCell('B4').font = { bold: true };
+    worksheet.getCell('E4').value = first.location || '';
+
+    // Table Headers (Row 6)
+    const headerRow = worksheet.getRow(6);
+    headerRow.values = [null, 'EMPRESA', 'NOME', 'CPF', 'FUNÇÃO', 'ACESSO', 'STATUS'];
+    headerRow.font = { bold: true };
+
+    // Style Table Headers
+    ['B', 'C', 'D', 'E', 'F', 'G'].forEach(col => {
+      const cell = worksheet.getCell(`${col}6`);
+      cell.fill = {
+        type: 'pattern',
+        pattern: 'solid',
+        fgColor: { argb: 'FFD9D9D9' }
+      };
+      cell.border = {
+        top: { style: 'thin' },
+        left: { style: 'thin' },
+        bottom: { style: 'thin' },
+        right: { style: 'thin' }
+      };
     });
-    
-    // Format dates
-    if (acc.createdAt) {
-      row.getCell('createdAt').numFmt = 'dd/mm/yyyy hh:mm';
-    }
-    if (acc.approvedAt) {
-      row.getCell('approvedAt').numFmt = 'dd/mm/yyyy hh:mm';
-    }
-    
-    // Color code by status
-    const statusCell = row.getCell('status');
-    switch (acc.status) {
-      case 'aprovado':
-      case 'credenciado':
-        statusCell.fill = {
-          type: 'pattern',
-          pattern: 'solid',
-          fgColor: { argb: 'FFC6EFCE' },
-        };
-        break;
-      case 'rejeitado':
-        statusCell.fill = {
-          type: 'pattern',
-          pattern: 'solid',
-          fgColor: { argb: 'FFFFC7CE' },
-        };
-        break;
-      case 'pendente':
-        statusCell.fill = {
-          type: 'pattern',
-          pattern: 'solid',
-          fgColor: { argb: 'FFFFEB9C' },
-        };
-        break;
-    }
-  });
 
-  // Auto-filter
-  worksheet.autoFilter = {
-    from: 'A1',
-    to: `G${accreditations.length + 1}`,
-  };
+    // Add data starting from Row 7
+    accreditations.forEach((acc, index) => {
+      const rowIndex = 7 + index;
+      const row = worksheet.getRow(rowIndex);
+      row.values = [
+        null,
+        acc.supplierName,
+        acc.collaboratorName,
+        acc.collaboratorCPF,
+        acc.jobFunctionName,
+        acc.access || '',
+        acc.status
+      ];
+
+      // Add borders to data cells
+      ['B', 'C', 'D', 'E', 'F', 'G'].forEach(col => {
+        const cell = worksheet.getCell(`${col}${rowIndex}`);
+        cell.border = {
+          top: { style: 'thin' },
+          left: { style: 'thin' },
+          bottom: { style: 'thin' },
+          right: { style: 'thin' }
+        };
+      });
+    });
+
+    // Set column widths
+    worksheet.getColumn('A').width = 5;
+    worksheet.getColumn('B').width = 25;
+    worksheet.getColumn('C').width = 35;
+    worksheet.getColumn('D').width = 20;
+    worksheet.getColumn('E').width = 25;
+    worksheet.getColumn('F').width = 20;
+    worksheet.getColumn('G').width = 15;
+  }
 
   // Generate buffer
   const buffer = await workbook.xlsx.writeBuffer();

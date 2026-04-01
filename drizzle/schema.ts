@@ -134,6 +134,7 @@ export const collaborators = mysqlTable("collaborators", {
   photoUrl: text("photoUrl"), // URL da foto no S3
   defaultJobFunctionId: int("defaultJobFunctionId"), // Função padrão do colaborador
   vehicleInfo: text("vehicleInfo"), // Informações de veículo (se aplicável)
+  access: varchar("access", { length: 255 }), // Área de acesso (ex: Área de Transmissão)
   active: boolean("active").default(true).notNull(),
   createdAt: timestamp("createdAt").defaultNow().notNull(),
   updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),

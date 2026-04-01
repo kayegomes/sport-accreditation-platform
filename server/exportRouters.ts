@@ -243,17 +243,23 @@ export const exportRouter = router({
 
       const accreditations = await db.getAccreditationsByEvent(input.eventId);
 
-      // Enrich with collaborator and job function data
+      // Enrich with collaborator, supplier and job function data
       const enrichedData = await Promise.all(
         accreditations.map(async (acc) => {
           const collaborator = await db.getCollaboratorById(acc.collaboratorId);
+          const supplier = collaborator ? await db.getSupplierById(collaborator.supplierId) : null;
           const jobFunction = await db.getJobFunctionById(acc.jobFunctionId);
-          
+
           return {
             collaboratorName: collaborator?.name || '',
             collaboratorCPF: collaborator?.cpf || '',
+            supplierName: supplier?.name || '',
             eventName: event.name,
+            eventDate: event.eventDate?.toString() || '',
+            location: event.location || '',
+            confronto: event.name,
             jobFunctionName: jobFunction?.name || '',
+            access: collaborator?.access || '',
             status: acc.status,
             createdAt: acc.createdAt,
             approvedAt: acc.approvedAt,
