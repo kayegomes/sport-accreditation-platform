@@ -144,12 +144,16 @@ export function EventForm({ open, onOpenChange, event }: EventFormProps) {
   const onSubmit = (data: EventFormValues) => {
     if (event) {
       // Edição inteligente: enviar apenas campos não-vazios
-      const updateData: Record<string, any> = { id: event.id };
+      const nonEmptyFields: Record<string, any> = {};
       Object.entries(data).forEach(([key, value]) => {
         if (value !== "" && value !== undefined) {
-          updateData[key] = value;
+          nonEmptyFields[key] = value;
         }
       });
+      // Garantir que sempre haja pelo menos um campo para atualizar
+      const updateData = Object.keys(nonEmptyFields).length > 0
+        ? { id: event.id, ...nonEmptyFields }
+        : { id: event.id, name: event.name, eventDate: event.eventDate, registrationDeadline: event.registrationDeadline, credentialReleaseDate: event.credentialReleaseDate };
       updateMutation.mutate(updateData as any);
     } else {
       createMutation.mutate(data as CreateEventValues);

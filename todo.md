@@ -337,3 +337,8 @@
 - [x] Atualizar CollaboratorForm com schema Zod opcional (edição parcial) e campo access
 - [x] Atualizar EventForm com schema Zod opcional (edição parcial)
 - [x] Atualizar procedures collaborators.update e events.update para aceitar campos parciais
+
+## Bug Fix: Edição Inteligente - "No values to set"
+
+- [x] Corrigir erro "No values to set" no CollaboratorForm quando todos os campos têm valores originais (objeto de update fica vazio)
+- [x] Corrigir mesmo problema no EventForm

@@ -118,13 +118,18 @@ export function CollaboratorForm({ open, onOpenChange, collaborator }: Collabora
 
   const onSubmit = (data: CollaboratorFormValues) => {
     if (collaborator) {
-      // Edição inteligente: enviar apenas campos não-vazios que foram alterados
-      const updateData: Record<string, any> = { id: collaborator.id };
+      // Edição inteligente: enviar apenas campos não-vazios
+      // Se todos os campos estiverem vazios, enviar os dados completos (sem alteração)
+      const nonEmptyFields: Record<string, any> = {};
       Object.entries(data).forEach(([key, value]) => {
         if (value !== "" && value !== undefined) {
-          updateData[key] = value;
+          nonEmptyFields[key] = value;
         }
       });
+      // Garantir que sempre haja pelo menos um campo para atualizar
+      const updateData = Object.keys(nonEmptyFields).length > 0
+        ? { id: collaborator.id, ...nonEmptyFields }
+        : { id: collaborator.id, name: collaborator.name, cpf: collaborator.cpf, email: collaborator.email, phone: collaborator.phone };
       updateMutation.mutate(updateData as any);
     } else {
       createMutation.mutate(data as CreateCollaboratorValues);
