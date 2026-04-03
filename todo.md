@@ -342,3 +342,17 @@
 
 - [x] Corrigir erro "No values to set" no CollaboratorForm quando todos os campos têm valores originais (objeto de update fica vazio)
 - [x] Corrigir mesmo problema no EventForm
+
+## Bug Fix: "No values to set" - Correção Definitiva no Backend
+
+- [x] Investigar procedure collaborators.update no routers.ts para identificar a causa raiz
+- [x] Corrigir para garantir que campos com valores originais sejam enviados corretamente
+- [x] Testar edição sem alterações e com alterações parciais
+
+## Melhoria: Exportação de Credenciamentos - Modelo Original
+
+- [x] Atualizar generateAccreditationsExcel para seguir o modelo CREDENCIAMENTOORIGINALII.xlsx
+- [x] Seção 1 (linha 6): tabela de pessoas — EMPRESA, NOME, CPF, FUNÇÃO, ACESSO (fundo azul tema)
+- [x] Seção 2 (linha 13+): tabela de veículos — EMPRESA, MODELO, PLACA, COR, DATA E HORÁRIO DE CHEGADA (fundo #C5D9F1)
+- [x] Cabeçalho linhas 2-4: CAMPEONATO (col C), valor (col F); CONFRONTO (col C); LOCAL (col C)
+- [x] Atualizar exportAccreditations no exportRouters para incluir veículos do evento

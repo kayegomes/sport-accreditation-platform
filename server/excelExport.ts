@@ -28,6 +28,14 @@ interface AccreditationExportData {
   approvedAt?: Date | null;
 }
 
+interface VehicleExportData {
+  supplierName: string;
+  model: string;
+  plate: string;
+  color: string;
+  arrivalDateTime?: string;
+}
+
 /**
  * Generate Excel file for collaborators list
  */
@@ -87,44 +95,76 @@ export async function generateCollaboratorsExcel(
 }
 
 /**
- * Generate Excel file for accreditations/credentials
+ * Generate Excel file for accreditations/credentials following the official model:
+ * - Rows 2-4: CAMPEONATO / CONFRONTO / LOCAL header
+ * - Row 6: People table header (EMPRESA, NOME, CPF, FUNÇÃO, ACESSO)
+ * - Row 13+: Vehicles table header (EMPRESA, MODELO, PLACA, COR, DATA E HORÁRIO DE CHEGADA)
  */
 export async function generateAccreditationsExcel(
   accreditations: AccreditationExportData[],
-  eventName: string
+  eventName: string,
+  vehicles?: VehicleExportData[]
 ): Promise<{ url: string; fileKey: string; fileName: string }> {
   const workbook = new ExcelJS.Workbook();
-  const worksheet = workbook.addWorksheet('Credenciamentos');
+  const worksheet = workbook.addWorksheet('CREDENCIAMENTO');
 
-  if (accreditations.length > 0) {
-    const first = accreditations[0];
+  const first = accreditations[0];
+  const eventNameVal = first?.eventName || eventName;
+  const confrontoVal = first?.confronto || '';
+  const locationVal = first?.location || '';
 
-    // Header Info (Rows 2-4)
-    worksheet.getCell('B2').value = 'CAMPEONATO';
-    worksheet.getCell('B2').font = { bold: true };
-    worksheet.getCell('E2').value = first.eventName;
+  // ---- Header Info (Rows 2-4) ----
+  // Col C = label, Col F = value
+  const setHeaderRow = (row: number, label: string, value: string) => {
+    const labelCell = worksheet.getCell(`C${row}`);
+    labelCell.value = label;
+    labelCell.font = { bold: false };
+    labelCell.alignment = { horizontal: 'left' };
+    const valueCell = worksheet.getCell(`F${row}`);
+    valueCell.value = value;
+    valueCell.alignment = { horizontal: 'left' };
+  };
+  setHeaderRow(2, 'CAMPEONATO', eventNameVal);
+  setHeaderRow(3, 'CONFRONTO', confrontoVal);
+  setHeaderRow(4, 'LOCAL', locationVal);
 
-    worksheet.getCell('B3').value = 'CONFRONTO';
-    worksheet.getCell('B3').font = { bold: true };
-    worksheet.getCell('E3').value = first.confronto || '';
+  // ---- People Table Header (Row 6) ----
+  // Columns B-F: EMPRESA, NOME, CPF, FUNÇÃO, ACESSO
+  const peopleHeaders = ['EMPRESA', 'NOME', 'CPF', 'FUNÇÃO', 'ACESSO'];
+  const peopleCols = ['B', 'C', 'D', 'E', 'F'];
+  peopleHeaders.forEach((header, i) => {
+    const cell = worksheet.getCell(`${peopleCols[i]}6`);
+    cell.value = header;
+    cell.font = { bold: true };
+    cell.alignment = { horizontal: 'center' };
+    // Theme color 3 with tint 0.8 ≈ light blue #BDD7EE
+    cell.fill = {
+      type: 'pattern',
+      pattern: 'solid',
+      fgColor: { argb: 'FFBDD7EE' }
+    };
+    cell.border = {
+      top: { style: 'thin' },
+      left: { style: 'thin' },
+      bottom: { style: 'thin' },
+      right: { style: 'thin' }
+    };
+  });
 
-    worksheet.getCell('B4').value = 'LOCAL';
-    worksheet.getCell('B4').font = { bold: true };
-    worksheet.getCell('E4').value = first.location || '';
-
-    // Table Headers (Row 6)
-    const headerRow = worksheet.getRow(6);
-    headerRow.values = [null, 'EMPRESA', 'NOME', 'CPF', 'FUNÇÃO', 'ACESSO', 'STATUS'];
-    headerRow.font = { bold: true };
-
-    // Style Table Headers
-    ['B', 'C', 'D', 'E', 'F', 'G'].forEach(col => {
-      const cell = worksheet.getCell(`${col}6`);
-      cell.fill = {
-        type: 'pattern',
-        pattern: 'solid',
-        fgColor: { argb: 'FFD9D9D9' }
-      };
+  // ---- People Data (Row 7+) ----
+  accreditations.forEach((acc, index) => {
+    const rowIndex = 7 + index;
+    const values = [
+      acc.supplierName,
+      acc.collaboratorName,
+      acc.collaboratorCPF,
+      acc.jobFunctionName,
+      acc.access || '',
+    ];
+    values.forEach((val, i) => {
+      const cell = worksheet.getCell(`${peopleCols[i]}${rowIndex}`);
+      cell.value = val;
+      cell.alignment = { horizontal: i === 1 ? 'left' : 'center' };
       cell.border = {
         top: { style: 'thin' },
         left: { style: 'thin' },
@@ -132,24 +172,46 @@ export async function generateAccreditationsExcel(
         right: { style: 'thin' }
       };
     });
+  });
 
-    // Add data starting from Row 7
-    accreditations.forEach((acc, index) => {
-      const rowIndex = 7 + index;
-      const row = worksheet.getRow(rowIndex);
-      row.values = [
-        null,
-        acc.supplierName,
-        acc.collaboratorName,
-        acc.collaboratorCPF,
-        acc.jobFunctionName,
-        acc.access || '',
-        acc.status
+  // ---- Vehicles Table ----
+  // Calculate start row: at least row 13, or after people data + 2 blank rows
+  const vehiclesStartRow = Math.max(13, 7 + accreditations.length + 2);
+  const vehicleHeaders = ['EMPRESA', 'MODELO', 'PLACA', 'COR', 'DATA E HORÁRIO DE CHEGADA'];
+  const vehicleCols = ['B', 'C', 'D', 'E', 'F'];
+
+  vehicleHeaders.forEach((header, i) => {
+    const cell = worksheet.getCell(`${vehicleCols[i]}${vehiclesStartRow}`);
+    cell.value = header;
+    cell.font = { bold: true };
+    cell.alignment = { horizontal: 'center' };
+    cell.fill = {
+      type: 'pattern',
+      pattern: 'solid',
+      fgColor: { argb: 'FFC5D9F1' }
+    };
+    cell.border = {
+      top: { style: 'thin' },
+      left: { style: 'thin' },
+      bottom: { style: 'thin' },
+      right: { style: 'thin' }
+    };
+  });
+
+  if (vehicles && vehicles.length > 0) {
+    vehicles.forEach((veh, index) => {
+      const rowIndex = vehiclesStartRow + 1 + index;
+      const values = [
+        veh.supplierName,
+        veh.model,
+        veh.plate,
+        veh.color,
+        veh.arrivalDateTime || '',
       ];
-
-      // Add borders to data cells
-      ['B', 'C', 'D', 'E', 'F', 'G'].forEach(col => {
-        const cell = worksheet.getCell(`${col}${rowIndex}`);
+      values.forEach((val, i) => {
+        const cell = worksheet.getCell(`${vehicleCols[i]}${rowIndex}`);
+        cell.value = val;
+        cell.alignment = { horizontal: 'center' };
         cell.border = {
           top: { style: 'thin' },
           left: { style: 'thin' },
@@ -158,16 +220,15 @@ export async function generateAccreditationsExcel(
         };
       });
     });
-
-    // Set column widths
-    worksheet.getColumn('A').width = 5;
-    worksheet.getColumn('B').width = 25;
-    worksheet.getColumn('C').width = 35;
-    worksheet.getColumn('D').width = 20;
-    worksheet.getColumn('E').width = 25;
-    worksheet.getColumn('F').width = 20;
-    worksheet.getColumn('G').width = 15;
   }
+
+  // ---- Column Widths ----
+  worksheet.getColumn('A').width = 5;
+  worksheet.getColumn('B').width = 28;  // EMPRESA
+  worksheet.getColumn('C').width = 35;  // NOME / MODELO
+  worksheet.getColumn('D').width = 18;  // CPF / PLACA
+  worksheet.getColumn('E').width = 25;  // FUNÇÃO / COR
+  worksheet.getColumn('F').width = 30;  // ACESSO / DATA E HORÁRIO
 
   // Generate buffer
   const buffer = await workbook.xlsx.writeBuffer();

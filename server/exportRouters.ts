@@ -267,9 +267,24 @@ export const exportRouter = router({
         })
       );
 
+      // Enrich vehicles data
+      const eventVehicles = await db.getEventVehicles(input.eventId);
+      const allSuppliers = await db.getAllSuppliers();
+      const vehicleData = eventVehicles.map((ev: any) => {
+        const supplier = allSuppliers.find((s: any) => s.id === ev.supplierId);
+        return {
+          supplierName: supplier?.name || ev.supplierName || '',
+          model: ev.model || ev.brand || '',
+          plate: ev.plate || '',
+          color: ev.color || '',
+          arrivalDateTime: ev.arrivalDateTime || ev.expectedArrival || '',
+        };
+      });
+
       const { url, fileKey, fileName } = await generateAccreditationsExcel(
         enrichedData,
-        event.name
+        event.name,
+        vehicleData
       );
 
       // Save export record

@@ -490,12 +490,15 @@ export const appRouter = router({
         email: z.string().email().optional(),
         phone: z.string().min(1).optional(),
         photoUrl: z.string().optional(),
+        photo: z.string().optional(),           // alias from CollaboratorForm
         defaultJobFunctionId: z.number().optional(),
+        jobFunctionId: z.number().optional(),   // alias from CollaboratorForm
         vehicleInfo: z.string().optional(),
+        access: z.string().optional(),
         active: z.boolean().optional(),
       }))
       .mutation(async ({ input, ctx }) => {
-        const { id, ...data } = input;
+        const { id, photo, jobFunctionId, ...rest } = input;
         
         // Verify ownership for fornecedor
         if (ctx.user.role === 'fornecedor') {
@@ -504,8 +507,20 @@ export const appRouter = router({
             throw new TRPCError({ code: 'FORBIDDEN' });
           }
         }
-        
-        await db.updateCollaborator(id, data);
+
+        // Normalize field aliases from frontend
+        const data: Record<string, any> = { ...rest };
+        if (photo !== undefined) data.photoUrl = photo;
+        if (jobFunctionId !== undefined) data.defaultJobFunctionId = jobFunctionId;
+
+        // Remove undefined values to avoid overwriting with null
+        Object.keys(data).forEach(key => {
+          if (data[key] === undefined) delete data[key];
+        });
+
+        if (Object.keys(data).length > 0) {
+          await db.updateCollaborator(id, data);
+        }
         
         await logAction(ctx.user.id, ctx.user.name, 'UPDATE', 'COLLABORATOR', id, data, ctx.req);
         
