@@ -450,9 +450,11 @@ export const appRouter = router({
         photoUrl: z.string().optional(),
         defaultJobFunctionId: z.number().optional(),
         vehicleInfo: z.string().optional(),
+        access: z.string().optional(),
       }))
       .mutation(async ({ input, ctx }) => {
         // Fornecedor can only create for their own supplier
+        // Admin/gestor can pass supplierId explicitly
         let supplierId = input.supplierId;
         if (ctx.user.role === 'fornecedor') {
           if (!ctx.user.supplierId) {

@@ -2,6 +2,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { trpc } from "@/lib/trpc";
+import { useAuth } from "@/_core/hooks/useAuth";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -33,6 +34,7 @@ import { toast } from "sonner";
 
 // Schema para criação: campos obrigatórios
 const createCollaboratorSchema = z.object({
+  supplierId: z.number().optional(),
   name: z.string().min(3, "Nome deve ter pelo menos 3 caracteres"),
   cpf: z.string().regex(/^\d{11}$/, "CPF deve conter 11 dígitos"),
   email: z.string().email("Email inválido"),
@@ -67,8 +69,11 @@ interface CollaboratorFormProps {
 
 export function CollaboratorForm({ open, onOpenChange, collaborator }: CollaboratorFormProps) {
   const utils = trpc.useUtils();
+  const { user } = useAuth();
   const { data: jobFunctions } = trpc.jobFunctions.list.useQuery();
+  const { data: suppliers } = trpc.suppliers.list.useQuery();
   const isEditing = !!collaborator;
+  const isAdmin = user?.role === 'admin' || user?.role === 'gestor';
 
   const form = useForm<CollaboratorFormValues>({
     resolver: zodResolver(isEditing ? editCollaboratorSchema : createCollaboratorSchema),
@@ -82,6 +87,7 @@ export function CollaboratorForm({ open, onOpenChange, collaborator }: Collabora
       access: collaborator.access || "",
       photo: collaborator.photoUrl || collaborator.photo || "",
     } : {
+      supplierId: undefined,
       name: "",
       cpf: "",
       email: "",
@@ -119,7 +125,6 @@ export function CollaboratorForm({ open, onOpenChange, collaborator }: Collabora
   const onSubmit = (data: CollaboratorFormValues) => {
     if (collaborator) {
       // Edição inteligente: enviar apenas campos não-vazios
-      // Se todos os campos estiverem vazios, enviar os dados completos (sem alteração)
       const nonEmptyFields: Record<string, any> = {};
       Object.entries(data).forEach(([key, value]) => {
         if (value !== "" && value !== undefined) {
@@ -150,6 +155,38 @@ export function CollaboratorForm({ open, onOpenChange, collaborator }: Collabora
 
         <Form {...form}>
           <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+
+            {/* Seletor de fornecedor: visível apenas para admin/gestor no modo criação */}
+            {isAdmin && !isEditing && (
+              <FormField
+                control={form.control}
+                name="supplierId"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Fornecedor *</FormLabel>
+                    <Select
+                      onValueChange={(value) => field.onChange(Number(value))}
+                      value={field.value?.toString()}
+                    >
+                      <FormControl>
+                        <SelectTrigger>
+                          <SelectValue placeholder="Selecione o fornecedor" />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        {suppliers?.map((s) => (
+                          <SelectItem key={s.id} value={s.id.toString()}>
+                            {s.name}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            )}
+
             <FormField
               control={form.control}
               name="name"

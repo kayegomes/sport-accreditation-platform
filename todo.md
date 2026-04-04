@@ -356,3 +356,8 @@
 - [x] Seção 2 (linha 13+): tabela de veículos — EMPRESA, MODELO, PLACA, COR, DATA E HORÁRIO DE CHEGADA (fundo #C5D9F1)
 - [x] Cabeçalho linhas 2-4: CAMPEONATO (col C), valor (col F); CONFRONTO (col C); LOCAL (col C)
 - [x] Atualizar exportAccreditations no exportRouters para incluir veículos do evento
+
+## Bug Fix: Admin criar colaborador sem supplierId
+
+- [x] Corrigir procedure collaborators.create para admin poder passar supplierId explicitamente
+- [x] Atualizar CollaboratorForm para exibir seletor de fornecedor quando usuário é admin
