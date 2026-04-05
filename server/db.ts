@@ -995,3 +995,103 @@ export async function updateUserProfile(
   if (!db) throw new Error("Database not available");
   await db.update(users).set(data).where(eq(users.id, userId));
 }
+
+// ============================================================================
+// SUPPLIER ACCREDITATION STATUS
+// ============================================================================
+/**
+ * Returns accreditation status per supplier for a given event.
+ * For each supplier linked to the event (via event_suppliers), returns:
+ * - supplierId, supplierName, supplierEmail, supplierContact
+ * - totalCollaborators: total collaborators registered for this supplier
+ * - totalAccreditations: total submitted (any status) for this event
+ * - pendingAccreditations, approvedAccreditations, rejectedAccreditations
+ * - status: 'filled' if totalAccreditations > 0, 'pending' otherwise
+ */
+export async function getSupplierAccreditationStatus(eventId: number) {
+  const db = await getDb();
+  if (!db) return [];
+
+  // Get all active suppliers linked to this event
+  const eventSupplierRows = await db
+    .select({
+      supplierId: eventSuppliers.supplierId,
+      supplierName: suppliers.name,
+      supplierEmail: suppliers.contactEmail,
+      supplierContact: suppliers.contactName,
+    })
+    .from(eventSuppliers)
+    .leftJoin(suppliers, eq(eventSuppliers.supplierId, suppliers.id))
+    .where(and(eq(eventSuppliers.eventId, eventId), eq(eventSuppliers.active, true)))
+    .orderBy(suppliers.name);
+
+  if (eventSupplierRows.length === 0) return [];
+
+  // For each supplier, count accreditations by status
+  const results = await Promise.all(
+    eventSupplierRows.map(async (row) => {
+      // Get collaborator IDs for this supplier
+      const supplierCollaborators = await db
+        .select({ id: collaborators.id })
+        .from(collaborators)
+        .where(eq(collaborators.supplierId, row.supplierId));
+
+      const collaboratorIds = supplierCollaborators.map((c) => c.id);
+
+      if (collaboratorIds.length === 0) {
+        return {
+          supplierId: row.supplierId,
+          supplierName: row.supplierName || '',
+          supplierEmail: row.supplierEmail || '',
+          supplierContact: row.supplierContact || '',
+          totalCollaborators: 0,
+          totalAccreditations: 0,
+          pendingAccreditations: 0,
+          approvedAccreditations: 0,
+          rejectedAccreditations: 0,
+          credentialedAccreditations: 0,
+          status: 'pending' as const,
+        };
+      }
+
+      const accRows = await db
+        .select({
+          status: accreditations.status,
+          count: sql<number>`count(*)`,
+        })
+        .from(accreditations)
+        .where(
+          and(
+            eq(accreditations.eventId, eventId),
+            inArray(accreditations.collaboratorId, collaboratorIds)
+          )
+        )
+        .groupBy(accreditations.status);
+
+      const counts = { pendente: 0, aprovado: 0, rejeitado: 0, credenciado: 0 };
+      for (const r of accRows) {
+        if (r.status === 'pendente') counts.pendente = Number(r.count);
+        else if (r.status === 'aprovado') counts.aprovado = Number(r.count);
+        else if (r.status === 'rejeitado') counts.rejeitado = Number(r.count);
+        else if (r.status === 'credenciado') counts.credenciado = Number(r.count);
+      }
+      const total = counts.pendente + counts.aprovado + counts.rejeitado + counts.credenciado;
+
+      return {
+        supplierId: row.supplierId,
+        supplierName: row.supplierName || '',
+        supplierEmail: row.supplierEmail || '',
+        supplierContact: row.supplierContact || '',
+        totalCollaborators: collaboratorIds.length,
+        totalAccreditations: total,
+        pendingAccreditations: counts.pendente,
+        approvedAccreditations: counts.aprovado,
+        rejectedAccreditations: counts.rejeitado,
+        credentialedAccreditations: counts.credenciado,
+        status: (total > 0 ? 'filled' : 'pending') as 'filled' | 'pending',
+      };
+    })
+  );
+
+  return results;
+}

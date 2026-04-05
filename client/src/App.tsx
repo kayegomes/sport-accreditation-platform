@@ -19,6 +19,7 @@ import Vehicles from "./pages/Vehicles";
 import UsersPage from "./pages/Users";
 import Login from "./pages/Login";
 import ChangePassword from "./pages/ChangePassword";
+import SupplierStatus from "./pages/SupplierStatus";
 function Router() {
   return (
     <Switch>
@@ -91,6 +92,12 @@ function Router() {
       <Route path="/usuarios">
         <DashboardLayout>
           <UsersPage />
+        </DashboardLayout>
+      </Route>
+      
+      <Route path="/status-fornecedores">
+        <DashboardLayout>
+          <SupplierStatus />
         </DashboardLayout>
       </Route>
       

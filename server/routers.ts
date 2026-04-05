@@ -387,6 +387,17 @@ export const appRouter = router({
         await logAction(ctx.user.id, ctx.user.name, 'DELETE', 'EVENT', input.id, {}, ctx.req);
         return { success: true };
       }),
+
+    /**
+     * Returns accreditation status per supplier for a given event.
+     * Shows which suppliers have already submitted accreditations (filled)
+     * and which are still pending.
+     */
+    supplierStatus: gestorOrAdminProcedure
+      .input(z.object({ eventId: z.number() }))
+      .query(async ({ input }) => {
+        return await db.getSupplierAccreditationStatus(input.eventId);
+      }),
   }),
 
   // ==========================================================================

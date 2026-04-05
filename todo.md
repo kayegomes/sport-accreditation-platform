@@ -361,3 +361,11 @@
 
 - [x] Corrigir procedure collaborators.create para admin poder passar supplierId explicitamente
 - [x] Atualizar CollaboratorForm para exibir seletor de fornecedor quando usuário é admin
+
+## Feature: Status de Credenciamento por Fornecedor
+
+- [x] Criar helper getSupplierAccreditationStatus no db.ts — retorna lista de fornecedores vinculados ao evento com contagem de credenciamentos (pendentes, aprovados, total)
+- [x] Criar procedure events.supplierStatus no routers.ts — retorna status por fornecedor para um evento selecionado
+- [x] Criar página SupplierStatus.tsx com seletor de evento e tabela de fornecedores (nome, total colaboradores, pendentes, aprovados, status geral)
+- [x] Registrar rota /status-fornecedores no App.tsx e adicionar item no menu lateral
+- [x] Exibir badge colorido: "Preenchido" (verde) se tem credenciamentos, "Pendente" (amarelo) se não tem nenhum
