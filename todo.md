@@ -369,3 +369,7 @@
 - [x] Criar página SupplierStatus.tsx com seletor de evento e tabela de fornecedores (nome, total colaboradores, pendentes, aprovados, status geral)
 - [x] Registrar rota /status-fornecedores no App.tsx e adicionar item no menu lateral
 - [x] Exibir badge colorido: "Preenchido" (verde) se tem credenciamentos, "Pendente" (amarelo) se não tem nenhum
+
+## Bug Fix: Card de Colaborador exibe ID da Função
+
+- [x] Corrigir card de colaborador para exibir nome da função em vez do ID numérico

@@ -11,6 +11,7 @@ import { CollaboratorForm } from "@/components/CollaboratorForm";
 export default function Collaborators() {
   const { user } = useAuth();
   const { data: collaborators, isLoading } = trpc.collaborators.list.useQuery();
+  const { data: jobFunctions } = trpc.jobFunctions.list.useQuery();
   const [selectedCollaborator, setSelectedCollaborator] = useState<any | null>(null);
   const [formOpen, setFormOpen] = useState(false);
   const utils = trpc.useUtils();
@@ -179,8 +180,10 @@ export default function Collaborators() {
                   </div>
                   {collaborator.defaultJobFunctionId && (
                     <div>
-                      <p className="text-muted-foreground">Função ID</p>
-                      <Badge variant="outline">{collaborator.defaultJobFunctionId}</Badge>
+                      <p className="text-muted-foreground">Função</p>
+                      <Badge variant="outline">
+                        {jobFunctions?.find(f => f.id === collaborator.defaultJobFunctionId)?.name ?? `ID ${collaborator.defaultJobFunctionId}`}
+                      </Badge>
                     </div>
                   )}
                   {(user?.role === 'admin' || user?.role === 'consulta') && (collaborator as any).supplierName && (
