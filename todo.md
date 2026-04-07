@@ -373,3 +373,12 @@
 ## Bug Fix: Card de Colaborador exibe ID da Função
 
 - [x] Corrigir card de colaborador para exibir nome da função em vez do ID numérico
+
+## Melhoria: Exportação Excel - Layout Oficial SporTV
+
+- [x] Logo SporTV/Premiere no canto superior esquerdo (imagem embutida)
+- [x] Data de exportação no canto superior direito
+- [x] Rótulos CAMPEONATO / CONFRONTO / LOCAL sem coluna de valor separada
+- [x] Tabela de pessoas com autoFiltro (setas): EMPRESA, NOME, CPF, FUNÇÃO, ACESSO
+- [x] Tabela de veículos sem autoFiltro: EMPRESA, MODELO, PLACA, COR, DATA E HORÁRIO DE CHEGADA
+- [x] Fundo azul claro (#BDD7EE) nos cabeçalhos das tabelas com bordas
