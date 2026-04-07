@@ -340,74 +340,48 @@ export const exportRouter = router({
       const allJobFunctions = await db.getAllJobFunctions();
       const eventVehicles = await db.getEventVehicles(input.eventId);
 
-      const ExcelJS = (await import('exceljs')).default;
-      const workbook = new ExcelJS.Workbook();
+      // Build enriched accreditation data for the official model
+      const enrichedData = accreditations
+        .map((accred) => {
+          const collab = allCollaborators.find((c: any) => c.id === accred.collaboratorId);
+          if (!collab) return null;
+          const supplier = allSuppliers.find((s: any) => s.id === (collab as any)?.supplierId);
+          const jobFunc = allJobFunctions.find((f: any) => f.id === accred.jobFunctionId);
+          return {
+            collaboratorName: (collab as any).name || '',
+            collaboratorCPF: (collab as any).cpf || '',
+            supplierName: (supplier as any)?.name || '',
+            eventName: event.name,
+            eventDate: event.eventDate?.toString() || '',
+            location: (event as any).location || '',
+            confronto: (event as any).confronto || event.name,
+            jobFunctionName: (jobFunc as any)?.name || '',
+            access: (collab as any).access || '',
+            status: accred.status,
+            createdAt: accred.createdAt,
+            approvedAt: accred.approvedAt,
+          };
+        })
+        .filter(Boolean) as any[];
 
-      // ---- Sheet 1: Collaborators ----
-      const wsCollab = workbook.addWorksheet('Colaboradores');
-      wsCollab.columns = [
-        { header: 'Nome', key: 'name', width: 30 },
-        { header: 'CPF', key: 'cpf', width: 16 },
-        { header: 'Email', key: 'email', width: 30 },
-        { header: 'Telefone', key: 'phone', width: 18 },
-        { header: 'Função', key: 'jobFunction', width: 20 },
-        { header: 'Fornecedor', key: 'supplier', width: 25 },
-        { header: 'Status', key: 'status', width: 15 },
-        { header: 'Data Credenciamento', key: 'createdAt', width: 22 },
-      ];
-      wsCollab.getRow(1).font = { bold: true };
-      for (const accred of accreditations) {
-        const collab = allCollaborators.find((c: any) => c.id === accred.collaboratorId);
-        const supplier = allSuppliers.find((s: any) => s.id === (collab as any)?.supplierId);
-        const jobFunc = allJobFunctions.find((f: any) => f.id === accred.jobFunctionId);
-        if (!collab) continue;
-        wsCollab.addRow({
-          name: (collab as any).name,
-          cpf: (collab as any).cpf,
-          email: (collab as any).email ?? '',
-          phone: (collab as any).phone ?? '',
-          jobFunction: (jobFunc as any)?.name ?? '',
-          supplier: (supplier as any)?.name ?? '',
-          status: accred.status,
-          createdAt: accred.createdAt ? new Date(accred.createdAt as any).toLocaleString('pt-BR') : '',
-        });
-      }
+      // Build vehicle data for the official model
+      const vehicleData = eventVehicles.map((ev: any) => {
+        const supplier = allSuppliers.find((s: any) => s.id === ev.supplierId);
+        return {
+          supplierName: (supplier as any)?.name || ev.supplierName || '',
+          model: ev.model || ev.brand || '',
+          plate: ev.plate || '',
+          color: ev.color || '',
+          arrivalDateTime: ev.arrivalDateTime || ev.expectedArrival || '',
+        };
+      });
 
-      // ---- Sheet 2: Vehicles ----
-      const wsVeh = workbook.addWorksheet('Veículos');
-      wsVeh.columns = [
-        { header: 'Placa', key: 'plate', width: 14 },
-        { header: 'Marca', key: 'brand', width: 16 },
-        { header: 'Modelo', key: 'model', width: 20 },
-        { header: 'Cor', key: 'color', width: 14 },
-        { header: 'Ano', key: 'year', width: 8 },
-        { header: 'Motorista', key: 'driverName', width: 28 },
-        { header: 'CPF Motorista', key: 'driverCpf', width: 16 },
-        { header: 'Fornecedor', key: 'supplier', width: 25 },
-        { header: 'Status', key: 'status', width: 15 },
-        { header: 'Observações', key: 'notes', width: 30 },
-      ];
-      wsVeh.getRow(1).font = { bold: true };
-      for (const ev of eventVehicles) {
-        wsVeh.addRow({
-          plate: (ev as any).plate ?? '',
-          brand: (ev as any).brand ?? '',
-          model: (ev as any).model ?? '',
-          color: (ev as any).color ?? '',
-          year: (ev as any).year ?? '',
-          driverName: ev.driverName ?? '',
-          driverCpf: ev.driverCpf ?? '',
-          supplier: (ev as any).supplierName ?? '',
-          status: ev.status ?? 'pendente',
-          notes: ev.notes ?? '',
-        });
-      }
-
-      const buffer = await workbook.xlsx.writeBuffer();
-      const safeEventName = event.name.replace(/[^a-zA-Z0-9]/g, '_').substring(0, 30);
-      const fileName = `credenciamento_${safeEventName}_${Date.now()}.xlsx`;
-      const fileKey = `exports/${ctx.user.id}/${fileName}`;
-      const { url } = await storagePut(fileKey, buffer as any, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+      // Use the official SporTV model (logo + date + autofilter)
+      const { url, fileKey, fileName } = await generateAccreditationsExcel(
+        enrichedData,
+        event.name,
+        vehicleData
+      );
 
       await db.createExport({
         eventId: input.eventId,

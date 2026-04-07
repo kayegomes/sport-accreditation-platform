@@ -382,3 +382,8 @@
 - [x] Tabela de pessoas com autoFiltro (setas): EMPRESA, NOME, CPF, FUNÇÃO, ACESSO
 - [x] Tabela de veículos sem autoFiltro: EMPRESA, MODELO, PLACA, COR, DATA E HORÁRIO DE CHEGADA
 - [x] Fundo azul claro (#BDD7EE) nos cabeçalhos das tabelas com bordas
+
+## Bug Fix: Exportação ainda usa modelo antigo
+
+- [x] Investigar qual procedure/função está sendo chamada no fluxo de exportação de credenciamentos
+- [x] Corrigir para usar generateAccreditationsExcel (novo modelo com logo, data, autoFiltro)
