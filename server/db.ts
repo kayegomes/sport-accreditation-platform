@@ -775,18 +775,11 @@ export async function getAccessibleEvents(userId: number, includePast: boolean =
   const user = await getUserById(userId);
   if (!user) return [];
   
-  // Admin sees all events
+  // Admin sees all events (including past)
   if (user.role === 'admin') {
-    const conditions = [eq(events.active, true)];
-    
-    // Filter out past events unless explicitly requested
-    if (!includePast) {
-      conditions.push(sql`${events.eventDate} >= CURDATE()`);
-    }
-    
     return await db.select()
       .from(events)
-      .where(and(...conditions))
+      .where(eq(events.active, true))
       .orderBy(desc(events.eventDate));
   }
   
@@ -798,19 +791,12 @@ export async function getAccessibleEvents(userId: number, includePast: boolean =
   
   const eventIds = supplierAccess.map(access => access.eventId);
   
-  const conditions = [
-    eq(events.active, true),
-    inArray(events.id, eventIds)
-  ];
-  
-  // Filter out past events unless explicitly requested
-  if (!includePast) {
-    conditions.push(sql`${events.eventDate} >= CURDATE()`);
-  }
-  
   return await db.select()
     .from(events)
-    .where(and(...conditions))
+    .where(and(
+      eq(events.active, true),
+      inArray(events.id, eventIds)
+    ))
     .orderBy(desc(events.eventDate));
 }
 

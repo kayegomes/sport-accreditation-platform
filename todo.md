@@ -387,3 +387,15 @@
 
 - [x] Investigar qual procedure/função está sendo chamada no fluxo de exportação de credenciamentos
 - [x] Corrigir para usar generateAccreditationsExcel (novo modelo com logo, data, autoFiltro)
+
+## Feature: Status "Concluído" em Eventos com Data Passada
+
+- [x] Adicionar lógica no frontend para calcular status do evento (ativo/concluído) com base na data
+- [x] Exibir badge "Concluído" (cinza) em eventos com data passada na listagem
+- [x] Manter eventos concluídos visíveis na lista (não sumir)
+- [x] Adicionar filtro "Todos / Ativos / Concluídos" na página de Eventos
+
+## Tarefa: Zerar Banco de Dados para Testes Internos
+
+- [x] Apagar todos os dados de teste (credenciamentos, colaboradores, veículos, eventos, fornecedores, usuários não-admin)
+- [x] Manter apenas o usuário admin (Lincoln)
