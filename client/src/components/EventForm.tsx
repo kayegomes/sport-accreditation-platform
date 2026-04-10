@@ -39,6 +39,7 @@ const createEventSchema = z.object({
   registrationDeadline: z.string().min(1, "Prazo de cadastro é obrigatório"),
   credentialReleaseDate: z.string().min(1, "Data de liberação é obrigatória"),
   location: z.string().optional(),
+  confronto: z.string().optional(),
   wo: z.string().optional(),
   federation: z.string().optional(),
   eventType: z.string().optional(),
@@ -52,6 +53,7 @@ const editEventSchema = z.object({
   registrationDeadline: z.string().min(1, "Prazo de cadastro é obrigatório").optional().or(z.literal("")),
   credentialReleaseDate: z.string().min(1, "Data de liberação é obrigatória").optional().or(z.literal("")),
   location: z.string().optional(),
+  confronto: z.string().optional(),
   wo: z.string().optional(),
   federation: z.string().optional(),
   eventType: z.string().optional(),
@@ -80,6 +82,7 @@ export function EventForm({ open, onOpenChange, event }: EventFormProps) {
       registrationDeadline: new Date(event.registrationDeadline).toISOString().split('T')[0],
       credentialReleaseDate: new Date(event.credentialReleaseDate).toISOString().split('T')[0],
       location: event.location || "",
+      confronto: event.confronto || "",
       wo: event.wo || "",
       federation: event.federation || "",
       eventType: event.eventType || "",
@@ -90,6 +93,7 @@ export function EventForm({ open, onOpenChange, event }: EventFormProps) {
       registrationDeadline: "",
       credentialReleaseDate: "",
       location: "",
+      confronto: "",
       wo: "",
       federation: "",
       eventType: "",
@@ -220,6 +224,21 @@ export function EventForm({ open, onOpenChange, event }: EventFormProps) {
                 )}
               />
             </div>
+
+            <FormField
+              control={form.control}
+              name="confronto"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Confronto</FormLabel>
+                  <FormControl>
+                    <Input placeholder="Ex: Flamengo x Vasco" {...field} />
+                  </FormControl>
+                  <FormDescription>Aparece na linha CONFRONTO do Excel exportado</FormDescription>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
 
             <div className="grid grid-cols-2 gap-4">
               <FormField

@@ -399,3 +399,13 @@
 
 - [x] Apagar todos os dados de teste (credenciamentos, colaboradores, veículos, eventos, fornecedores, usuários não-admin)
 - [x] Manter apenas o usuário admin (Lincoln)
+
+## Feature: Campo "Confronto" no Evento
+
+- [x] Adicionar coluna `confronto` (varchar, nullable) na tabela events do schema
+- [x] Executar db:push para migrar o banco
+- [x] Atualizar helpers createEvent e updateEvent no db.ts para incluir confronto
+- [x] Atualizar procedures events.create e events.update no routers.ts para aceitar confronto
+- [x] Adicionar campo Confronto no EventForm.tsx
+- [x] Atualizar excelExport.ts para usar event.confronto na linha CONFRONTO do Excel
+- [x] Atualizar exportRouters.ts para incluir confronto nos dados passados ao generateAccreditationsExcel

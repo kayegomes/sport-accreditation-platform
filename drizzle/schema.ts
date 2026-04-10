@@ -78,6 +78,7 @@ export const events = mysqlTable("events", {
   registrationDeadline: date("registrationDeadline").notNull(), // D-4
   credentialReleaseDate: date("credentialReleaseDate").notNull(), // D-3
   location: varchar("location", { length: 255 }),
+  confronto: varchar("confronto", { length: 255 }), // Ex: Flamengo x Vasco
   eventType: varchar("eventType", { length: 100 }), // Tipo de evento (futebol, vôlei, etc)
   federation: varchar("federation", { length: 100 }), // Federação responsável
   isConfidential: boolean("isConfidential").default(false).notNull(), // Eventos confidenciais exigem vínculo explícito
