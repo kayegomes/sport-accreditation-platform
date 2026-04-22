@@ -409,3 +409,7 @@
 - [x] Adicionar campo Confronto no EventForm.tsx
 - [x] Atualizar excelExport.ts para usar event.confronto na linha CONFRONTO do Excel
 - [x] Atualizar exportRouters.ts para incluir confronto nos dados passados ao generateAccreditationsExcel
+
+## Feature: Endpoint de Saúde
+
+- [x] Adicionar GET /api/health no servidor Express retornando status, timestamp e uptime
