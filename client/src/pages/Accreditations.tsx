@@ -32,6 +32,7 @@ export default function Accreditations() {
   const [selectedVehicleId, setSelectedVehicleId] = useState<number | null>(null);
   const [vehicleDriverName, setVehicleDriverName] = useState("");
   const [vehicleDriverCpf, setVehicleDriverCpf] = useState("");
+  const [vehicleArrivalDateTime, setVehicleArrivalDateTime] = useState("");
   const [vehicleNotes, setVehicleNotes] = useState("");
   const [selectedEventVehicles, setSelectedEventVehicles] = useState<number[]>([]);
 
@@ -251,6 +252,7 @@ export default function Accreditations() {
       vehicleId: selectedVehicleId,
       driverName: vehicleDriverName || undefined,
       driverCpf: vehicleDriverCpf || undefined,
+      arrivalDateTime: vehicleArrivalDateTime || undefined,
       notes: vehicleNotes || undefined,
     });
   };
@@ -897,6 +899,7 @@ export default function Accreditations() {
             setSelectedVehicleId(null);
             setVehicleDriverName("");
             setVehicleDriverCpf("");
+            setVehicleArrivalDateTime("");
             setVehicleNotes("");
           }
         }}>
@@ -949,6 +952,16 @@ export default function Accreditations() {
                   value={vehicleDriverCpf}
                   onChange={(e) => setVehicleDriverCpf(e.target.value)}
                   maxLength={14}
+                />
+              </div>
+
+              <div className="space-y-2">
+                <Label>Data e Horário de Chegada</Label>
+                <Input
+                  placeholder="Ex: 01/01/2026 08:00"
+                  value={vehicleArrivalDateTime}
+                  onChange={(e) => setVehicleArrivalDateTime(e.target.value)}
+                  maxLength={50}
                 />
               </div>
 

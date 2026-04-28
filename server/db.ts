@@ -895,6 +895,7 @@ export async function getEventVehicles(eventId: number) {
     vehicleId: eventVehicles.vehicleId,
     driverName: eventVehicles.driverName,
     driverCpf: eventVehicles.driverCpf,
+    arrivalDateTime: eventVehicles.arrivalDateTime,
     status: eventVehicles.status,
     notes: eventVehicles.notes,
     createdBy: eventVehicles.createdBy,

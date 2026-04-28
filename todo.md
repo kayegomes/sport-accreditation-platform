@@ -413,3 +413,17 @@
 ## Feature: Endpoint de Saúde
 
 - [x] Adicionar GET /api/health no servidor Express retornando status, timestamp e uptime
+
+## Feature: Campo "Data e Horário de Chegada" no Veículo + Revisão Geral
+
+- [x] Adicionar coluna `arrivalDateTime` na tabela eventVehicles do schema
+- [x] Executar db:push para migrar o banco
+- [x] Adicionar campo "Data e Horário de Chegada" no formulário de vinculação de veículo (Accreditations.tsx)
+- [x] Atualizar procedures vehicles.addToEvent e vehicles.updateInEvent no vehiclesRouter.ts
+- [x] Atualizar getEventVehicles no db.ts para retornar arrivalDateTime no SELECT
+- [x] excelExport.ts já usa arrivalDateTime na coluna "DATA E HORÁRIO DE CHEGADA" (verificado)
+- [x] exportRouters.ts já mapeia ev.arrivalDateTime corretamente (verificado)
+
+## Feature: Campo "Confronto" no Card do Evento
+
+- [x] Exibir campo confronto no card do evento em Events.tsx (abaixo do título, se preenchido)

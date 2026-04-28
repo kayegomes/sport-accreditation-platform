@@ -203,6 +203,7 @@ export const vehiclesRouter = router({
       vehicleId: z.number(),
       driverName: z.string().max(255).optional(),
       driverCpf: z.string().max(14).optional(),
+      arrivalDateTime: z.string().max(50).optional(),
       notes: z.string().optional(),
     }))
     .mutation(async ({ ctx, input }) => {
@@ -222,6 +223,7 @@ export const vehiclesRouter = router({
         vehicleId: input.vehicleId,
         driverName: input.driverName,
         driverCpf: input.driverCpf,
+        arrivalDateTime: input.arrivalDateTime,
         notes: input.notes,
         createdBy: user.id,
       });
@@ -245,6 +247,7 @@ export const vehiclesRouter = router({
       id: z.number(),
       driverName: z.string().max(255).optional(),
       driverCpf: z.string().max(14).optional(),
+      arrivalDateTime: z.string().max(50).optional(),
       status: z.enum(["pendente", "aprovado", "rejeitado", "credenciado"]).optional(),
       notes: z.string().optional(),
     }))
@@ -260,6 +263,7 @@ export const vehiclesRouter = router({
       await updateEventVehicle(input.id, {
         ...(input.driverName !== undefined && { driverName: input.driverName }),
         ...(input.driverCpf !== undefined && { driverCpf: input.driverCpf }),
+        ...(input.arrivalDateTime !== undefined && { arrivalDateTime: input.arrivalDateTime }),
         ...(input.status && { status: input.status }),
         ...(input.notes !== undefined && { notes: input.notes }),
       });

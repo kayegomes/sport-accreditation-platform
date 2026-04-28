@@ -152,6 +152,9 @@ export default function Events() {
                   <div className="flex justify-between items-start">
                     <div>
                       <CardTitle>{event.name}</CardTitle>
+                      {(event as any).confronto && (
+                        <p className="text-sm font-medium text-muted-foreground mt-0.5">{(event as any).confronto}</p>
+                      )}
                       <CardDescription>
                         {event.location && `${event.location} • `}
                         {new Date(event.eventDate).toLocaleDateString('pt-BR')}

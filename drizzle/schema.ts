@@ -335,6 +335,7 @@ export const eventVehicles = mysqlTable("event_vehicles", {
   vehicleId: int("vehicleId").notNull(),
   driverName: varchar("driverName", { length: 255 }), // Nome do motorista
   driverCpf: varchar("driverCpf", { length: 14 }),    // CPF do motorista
+  arrivalDateTime: varchar("arrivalDateTime", { length: 50 }), // Data e horário de chegada (ex: 01/01/2026 08:00)
   status: mysqlEnum("status", [
     "pendente",
     "aprovado",
