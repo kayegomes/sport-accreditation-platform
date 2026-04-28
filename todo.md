@@ -427,3 +427,13 @@
 ## Feature: Campo "Confronto" no Card do Evento
 
 - [x] Exibir campo confronto no card do evento em Events.tsx (abaixo do título, se preenchido)
+
+## Feature: Filtro de Status na Exportação Excel
+
+- [x] Atualizar procedure `exports.exportAccreditations` para aceitar parâmetro `statusFilter` (array de status)
+- [x] Atualizar procedure `exports.exportEventFull` para aceitar parâmetro `statusFilter`
+- [x] Filtrar credenciamentos pelo status selecionado antes de gerar o Excel
+- [x] Adicionar dialog de opções de exportação em Accreditations.tsx com checkboxes de status
+- [x] Opções: Aprovado / Credenciado / Pendente / Rejeitado (multi-seleção)
+- [x] Padrão sugerido: "Aprovado + Credenciado" pré-selecionado (lista final de acesso)
+- [x] Exibir contagem de registros por status no dialog de exportação

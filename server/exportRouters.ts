@@ -234,6 +234,7 @@ export const exportRouter = router({
   exportAccreditations: protectedProcedure
     .input(z.object({
       eventId: z.number(),
+      statusFilter: z.array(z.enum(['pendente', 'aprovado', 'rejeitado', 'credenciado'])).optional(),
     }))
     .mutation(async ({ input, ctx }) => {
       const event = await db.getEventById(input.eventId);
@@ -241,7 +242,12 @@ export const exportRouter = router({
         throw new Error('Evento não encontrado');
       }
 
-      const accreditations = await db.getAccreditationsByEvent(input.eventId);
+      const allAccreditations = await db.getAccreditationsByEvent(input.eventId);
+
+      // Apply status filter if provided
+      const accreditations = input.statusFilter && input.statusFilter.length > 0
+        ? allAccreditations.filter((acc) => input.statusFilter!.includes(acc.status as any))
+        : allAccreditations;
 
       // Enrich with collaborator, supplier and job function data
       const enrichedData = await Promise.all(
@@ -298,7 +304,7 @@ export const exportRouter = router({
         exportedBy: ctx.user.id,
       });
 
-      return { url, fileName };
+      return { url, fileName, totalExported: enrichedData.length };
     }),
 
   /**
@@ -329,12 +335,19 @@ export const exportRouter = router({
   exportEventFull: protectedProcedure
     .input(z.object({
       eventId: z.number(),
+      statusFilter: z.array(z.enum(['pendente', 'aprovado', 'rejeitado', 'credenciado'])).optional(),
     }))
     .mutation(async ({ input, ctx }) => {
       const event = await db.getEventById(input.eventId);
       if (!event) throw new Error('Evento não encontrado');
 
-      const accreditations = await db.getAccreditationsByEvent(input.eventId);
+      const allAccreditations = await db.getAccreditationsByEvent(input.eventId);
+
+      // Apply status filter if provided
+      const accreditations = input.statusFilter && input.statusFilter.length > 0
+        ? allAccreditations.filter((acc) => input.statusFilter!.includes(acc.status as any))
+        : allAccreditations;
+
       const allCollaborators = await db.getAllCollaborators();
       const allSuppliers = await db.getAllSuppliers();
       const allJobFunctions = await db.getAllJobFunctions();
@@ -389,11 +402,11 @@ export const exportRouter = router({
         fileName,
         fileUrl: url,
         fileKey,
-        filters: JSON.stringify({ eventId: input.eventId }),
+        filters: JSON.stringify({ eventId: input.eventId, statusFilter: input.statusFilter }),
         exportedBy: ctx.user.id,
       });
 
-      return { url, fileName };
+      return { url, fileName, totalExported: enrichedData.length };
     }),
 });
 

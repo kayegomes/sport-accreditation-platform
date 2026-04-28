@@ -107,10 +107,28 @@ export default function Accreditations() {
     onError: (err) => toast.error(err.message || "Erro ao atualizar status"),
   });
 
+  // Export dialog state
+  const [showExportDialog, setShowExportDialog] = useState(false);
+  const [exportStatusFilter, setExportStatusFilter] = useState<string[]>(["aprovado", "credenciado"]);
+
+  const STATUS_OPTIONS = [
+    { value: "aprovado", label: "Aprovado", color: "text-green-600" },
+    { value: "credenciado", label: "Credenciado", color: "text-blue-600" },
+    { value: "pendente", label: "Pendente", color: "text-yellow-600" },
+    { value: "rejeitado", label: "Rejeitado", color: "text-red-600" },
+  ];
+
+  const toggleExportStatus = (status: string) => {
+    setExportStatusFilter(prev =>
+      prev.includes(status) ? prev.filter(s => s !== status) : [...prev, status]
+    );
+  };
+
   const exportEventFull = trpc.exports.exportEventFull.useMutation({
     onSuccess: (data) => {
-      toast.success("Exportação gerada com sucesso!");
+      toast.success(`Exportação gerada com sucesso! ${data.totalExported} registro(s) incluído(s).`);
       window.open(data.url, "_blank");
+      setShowExportDialog(false);
     },
     onError: (err) => toast.error(err.message || "Erro ao exportar evento"),
   });
@@ -353,7 +371,7 @@ export default function Accreditations() {
               <div className="flex justify-end">
                 <Button
                   variant="outline"
-                  onClick={() => exportEventFull.mutate({ eventId: selectedEventId })}
+                  onClick={() => setShowExportDialog(true)}
                   disabled={exportEventFull.isPending}
                 >
                   <Download className="mr-2 h-4 w-4" />
@@ -982,6 +1000,72 @@ export default function Accreditations() {
                 disabled={!selectedVehicleId || addVehicleToEvent.isPending}
               >
                 {addVehicleToEvent.isPending ? "Vinculando..." : "Vincular Veículo"}
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+
+        {/* Export Filter Dialog */}
+        <Dialog open={showExportDialog} onOpenChange={setShowExportDialog}>
+          <DialogContent className="max-w-md">
+            <DialogHeader>
+              <DialogTitle>Exportar Credenciamento (Excel)</DialogTitle>
+              <DialogDescription>
+                Selecione quais status de credenciamento incluir na planilha exportada.
+              </DialogDescription>
+            </DialogHeader>
+            <div className="space-y-4 py-2">
+              <p className="text-sm font-medium text-foreground">Filtrar por status:</p>
+              <div className="space-y-3">
+                {STATUS_OPTIONS.map((opt) => {
+                  const count = (accreditations ?? []).filter((a: any) => a.status === opt.value).length;
+                  return (
+                    <div key={opt.value} className="flex items-center justify-between">
+                      <div className="flex items-center gap-3">
+                        <Checkbox
+                          id={`export-status-${opt.value}`}
+                          checked={exportStatusFilter.includes(opt.value)}
+                          onCheckedChange={() => toggleExportStatus(opt.value)}
+                        />
+                        <label
+                          htmlFor={`export-status-${opt.value}`}
+                          className={`text-sm font-medium cursor-pointer ${opt.color}`}
+                        >
+                          {opt.label}
+                        </label>
+                      </div>
+                      <span className="text-xs text-muted-foreground bg-muted px-2 py-0.5 rounded-full">
+                        {count} registro{count !== 1 ? 's' : ''}
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
+              <div className="border-t pt-3">
+                <p className="text-xs text-muted-foreground">
+                  {exportStatusFilter.length === 0
+                    ? "Nenhum status selecionado — nenhum credenciamento será exportado."
+                    : exportStatusFilter.length === 4
+                    ? "Todos os status selecionados — todos os credenciamentos serão exportados."
+                    : `Exportando apenas: ${exportStatusFilter.map(s => STATUS_OPTIONS.find(o => o.value === s)?.label).join(', ')}.`
+                  }
+                </p>
+              </div>
+            </div>
+            <DialogFooter>
+              <Button variant="outline" onClick={() => setShowExportDialog(false)}>Cancelar</Button>
+              <Button
+                onClick={() => {
+                  if (!selectedEventId) return;
+                  exportEventFull.mutate({
+                    eventId: selectedEventId,
+                    statusFilter: exportStatusFilter.length > 0 ? exportStatusFilter as any : undefined,
+                  });
+                }}
+                disabled={exportEventFull.isPending || exportStatusFilter.length === 0}
+              >
+                <Download className="mr-2 h-4 w-4" />
+                {exportEventFull.isPending ? "Exportando..." : "Gerar Excel"}
               </Button>
             </DialogFooter>
           </DialogContent>
