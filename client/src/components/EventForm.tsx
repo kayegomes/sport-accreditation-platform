@@ -101,6 +101,37 @@ export function EventForm({ open, onOpenChange, event }: EventFormProps) {
     },
   });
 
+  // Reset form when event changes (edit mode: populate with existing data)
+  useEffect(() => {
+    if (event) {
+      form.reset({
+        name: event.name || "",
+        eventDate: event.eventDate ? new Date(event.eventDate).toISOString().split('T')[0] : "",
+        registrationDeadline: event.registrationDeadline ? new Date(event.registrationDeadline).toISOString().split('T')[0] : "",
+        credentialReleaseDate: event.credentialReleaseDate ? new Date(event.credentialReleaseDate).toISOString().split('T')[0] : "",
+        location: event.location || "",
+        confronto: event.confronto || "",
+        wo: event.wo || "",
+        federation: event.federation || "",
+        eventType: event.eventType || "",
+        notes: event.notes || "",
+      });
+    } else {
+      form.reset({
+        name: "",
+        eventDate: "",
+        registrationDeadline: "",
+        credentialReleaseDate: "",
+        location: "",
+        confronto: "",
+        wo: "",
+        federation: "",
+        eventType: "",
+        notes: "",
+      });
+    }
+  }, [event]);
+
   // Watch eventDate to auto-calculate deadlines (only for new events)
   const eventDate = form.watch("eventDate");
   useEffect(() => {

@@ -437,3 +437,12 @@
 - [x] Opções: Aprovado / Credenciado / Pendente / Rejeitado (multi-seleção)
 - [x] Padrão sugerido: "Aprovado + Credenciado" pré-selecionado (lista final de acesso)
 - [x] Exibir contagem de registros por status no dialog de exportação
+
+## Bug Fix: Formulários de Edição sem Dados Pré-preenchidos
+
+- [x] EventForm.tsx — corrigido com useEffect + form.reset() ao mudar o evento
+- [x] CollaboratorForm.tsx — corrigido com useEffect + form.reset() ao mudar o colaborador
+- [x] Suppliers.tsx (modal de edição) — já funcionava corretamente (estado local populado em openEditDialog)
+- [x] JobFunctions.tsx (modal de edição) — já funcionava corretamente (estado local populado em openEditDialog)
+- [x] Users.tsx (modal de edição) — já funcionava corretamente (estado local populado em openEditDialog)
+- [x] Vehicles.tsx (modal de edição) — já funcionava corretamente (estado local populado em openEdit)

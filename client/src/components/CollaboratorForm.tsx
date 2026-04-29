@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -97,6 +98,33 @@ export function CollaboratorForm({ open, onOpenChange, collaborator }: Collabora
       photo: "",
     },
   });
+
+  // Reset form when collaborator changes (edit mode: populate with existing data)
+  useEffect(() => {
+    if (collaborator) {
+      form.reset({
+        name: collaborator.name || "",
+        cpf: collaborator.cpf || "",
+        email: collaborator.email || "",
+        phone: collaborator.phone || "",
+        jobFunctionId: collaborator.defaultJobFunctionId || collaborator.jobFunctionId || undefined,
+        vehicleInfo: collaborator.vehicleInfo || "",
+        access: collaborator.access || "",
+        photo: collaborator.photoUrl || collaborator.photo || "",
+      });
+    } else {
+      form.reset({
+        supplierId: undefined,
+        name: "",
+        cpf: "",
+        email: "",
+        phone: "",
+        vehicleInfo: "",
+        access: "",
+        photo: "",
+      });
+    }
+  }, [collaborator]);
 
   const createMutation = trpc.collaborators.create.useMutation({
     onSuccess: () => {
