@@ -677,3 +677,185 @@ export async function parseCollaboratorsExcel(buffer: ArrayBuffer): Promise<{
 
   return { data, errors };
 }
+
+/**
+ * Generate Excel TEMPLATE for events batch import
+ */
+export async function generateEventsTemplate(): Promise<{ url: string; fileKey: string; fileName: string }> {
+  const workbook = new ExcelJS.Workbook();
+  const worksheet = workbook.addWorksheet('Eventos');
+
+  worksheet.columns = [
+    { header: 'Nome do Evento *', key: 'name', width: 40 },
+    { header: 'Data do Evento * (DD/MM/AAAA)', key: 'eventDate', width: 28 },
+    { header: 'Prazo de Solicitação * (DD/MM/AAAA)', key: 'registrationDeadline', width: 35 },
+    { header: 'Prazo de Aprovação * (DD/MM/AAAA)', key: 'credentialReleaseDate', width: 34 },
+    { header: 'Local', key: 'location', width: 30 },
+    { header: 'Confronto', key: 'confronto', width: 30 },
+    { header: 'WO', key: 'wo', width: 15 },
+    { header: 'Federação', key: 'federation', width: 20 },
+    { header: 'Tipo de Evento', key: 'eventType', width: 20 },
+    { header: 'Observações', key: 'notes', width: 35 },
+  ];
+
+  // Style header
+  const headerRow = worksheet.getRow(1);
+  headerRow.font = { bold: true, color: { argb: 'FFFFFFFF' } };
+  headerRow.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFED7D31' } };
+  headerRow.height = 22;
+
+  // Example row
+  worksheet.addRow({
+    name: 'Flamengo x Vasco - Campeonato Carioca',
+    eventDate: '15/06/2026',
+    registrationDeadline: '11/06/2026',
+    credentialReleaseDate: '12/06/2026',
+    location: 'Maracanã - Rio de Janeiro/RJ',
+    confronto: 'Flamengo x Vasco',
+    wo: 'WO-2026-001',
+    federation: 'FERJ',
+    eventType: 'Futebol',
+    notes: 'Observação opcional',
+  });
+
+  const exampleRow = worksheet.getRow(2);
+  exampleRow.font = { italic: true, color: { argb: 'FF808080' } };
+
+  // Instructions sheet
+  const instrSheet = workbook.addWorksheet('Instruções');
+  instrSheet.getColumn(1).width = 90;
+  instrSheet.addRow(['INSTRUÇÕES PARA IMPORTAÇÃO DE EVENTOS EM LOTE']);
+  instrSheet.getRow(1).font = { bold: true, size: 14 };
+  instrSheet.addRow(['']);
+  instrSheet.addRow(['Campos obrigatórios (marcados com *):']);
+  instrSheet.addRow(['  - Nome do Evento: Nome completo do evento']);
+  instrSheet.addRow(['  - Data do Evento: Data no formato DD/MM/AAAA (ex: 15/06/2026)']);
+  instrSheet.addRow(['  - Prazo de Solicitação: Data limite para solicitações (formato DD/MM/AAAA)']);
+  instrSheet.addRow(['  - Prazo de Aprovação: Data de liberação de credenciais (formato DD/MM/AAAA)']);
+  instrSheet.addRow(['']);
+  instrSheet.addRow(['Campos opcionais:']);
+  instrSheet.addRow(['  - Local: Endereço/nome do local do evento']);
+  instrSheet.addRow(['  - Confronto: Times/participantes (ex: Flamengo x Vasco)']);
+  instrSheet.addRow(['  - WO: Número da Work Order']);
+  instrSheet.addRow(['  - Federação: Nome da federação responsável']);
+  instrSheet.addRow(['  - Tipo de Evento: Modalidade esportiva (ex: Futebol, Vôlei)']);
+  instrSheet.addRow(['  - Observações: Informações adicionais']);
+  instrSheet.addRow(['']);
+  instrSheet.addRow(['ATENÇÃO: Não altere o cabeçalho da planilha. A linha 2 é apenas um exemplo e será ignorada na importação.']);
+  instrSheet.addRow(['Datas devem estar no formato DD/MM/AAAA. Datas inválidas causarão erro na linha correspondente.']);
+
+  const buffer = await workbook.xlsx.writeBuffer();
+  const fileName = `template_eventos.xlsx`;
+  const fileKey = `templates/${fileName}`;
+  const { url } = await storagePut(fileKey, buffer as any, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+
+  return { url, fileKey, fileName };
+}
+
+/**
+ * Parse events Excel file for batch import
+ */
+export async function parseEventsExcel(buffer: ArrayBuffer): Promise<{
+  data: Array<{
+    name: string;
+    eventDate: string;
+    registrationDeadline: string;
+    credentialReleaseDate: string;
+    location?: string;
+    confronto?: string;
+    wo?: string;
+    federation?: string;
+    eventType?: string;
+    notes?: string;
+  }>;
+  errors: Array<{ row: number; message: string }>;
+}> {
+  const workbook = new ExcelJS.Workbook();
+  await workbook.xlsx.load(buffer);
+
+  const worksheet = workbook.getWorksheet(1);
+  if (!worksheet) {
+    throw new Error('Planilha não encontrada');
+  }
+
+  const data: any[] = [];
+  const errors: Array<{ row: number; message: string }> = [];
+
+  function parseDateCell(value: any): string | null {
+    if (!value) return null;
+    // If ExcelJS returns a Date object
+    if (value instanceof Date) {
+      const y = value.getFullYear();
+      const m = String(value.getMonth() + 1).padStart(2, '0');
+      const d = String(value.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+    // If it's a string in DD/MM/AAAA or DD/MM/YYYY format
+    const str = value.toString().trim();
+    const match = str.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+    if (match) {
+      const [, d, m, y] = match;
+      return `${y}-${m.padStart(2, '0')}-${d.padStart(2, '0')}`;
+    }
+    // Try ISO format YYYY-MM-DD
+    if (/^\d{4}-\d{2}-\d{2}$/.test(str)) return str;
+    return null;
+  }
+
+  worksheet.eachRow((row, rowNumber) => {
+    // Skip header row (row 1) and example row (row 2)
+    if (rowNumber <= 2) return;
+
+    const name = row.getCell(1).value?.toString().trim();
+    const eventDateRaw = row.getCell(2).value;
+    const registrationDeadlineRaw = row.getCell(3).value;
+    const credentialReleaseDateRaw = row.getCell(4).value;
+    const location = row.getCell(5).value?.toString().trim() || undefined;
+    const confronto = row.getCell(6).value?.toString().trim() || undefined;
+    const wo = row.getCell(7).value?.toString().trim() || undefined;
+    const federation = row.getCell(8).value?.toString().trim() || undefined;
+    const eventType = row.getCell(9).value?.toString().trim() || undefined;
+    const notes = row.getCell(10).value?.toString().trim() || undefined;
+
+    // Skip empty rows
+    if (!name && !eventDateRaw && !registrationDeadlineRaw) return;
+
+    if (!name) {
+      errors.push({ row: rowNumber, message: 'Nome do evento é obrigatório' });
+      return;
+    }
+
+    const eventDate = parseDateCell(eventDateRaw);
+    if (!eventDate) {
+      errors.push({ row: rowNumber, message: `Data do Evento inválida (use DD/MM/AAAA): "${eventDateRaw}"` });
+      return;
+    }
+
+    const registrationDeadline = parseDateCell(registrationDeadlineRaw);
+    if (!registrationDeadline) {
+      errors.push({ row: rowNumber, message: `Prazo de Solicitação inválido (use DD/MM/AAAA): "${registrationDeadlineRaw}"` });
+      return;
+    }
+
+    const credentialReleaseDate = parseDateCell(credentialReleaseDateRaw);
+    if (!credentialReleaseDate) {
+      errors.push({ row: rowNumber, message: `Prazo de Aprovação inválido (use DD/MM/AAAA): "${credentialReleaseDateRaw}"` });
+      return;
+    }
+
+    data.push({
+      name,
+      eventDate,
+      registrationDeadline,
+      credentialReleaseDate,
+      location,
+      confronto,
+      wo,
+      federation,
+      eventType,
+      notes,
+    });
+  });
+
+  return { data, errors };
+}

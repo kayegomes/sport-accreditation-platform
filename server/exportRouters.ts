@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { protectedProcedure, router } from "./_core/trpc";
 import * as db from "./db";
-import { generateCollaboratorsExcel, generateAccreditationsExcel, parseCollaboratorsExcel, generateCollaboratorsTemplate } from "./excelExport";
+import { generateCollaboratorsExcel, generateAccreditationsExcel, parseCollaboratorsExcel, generateCollaboratorsTemplate, generateEventsTemplate, parseEventsExcel } from "./excelExport";
 import { storagePut } from "./storage";
 
 /**
@@ -316,6 +316,14 @@ export const exportRouter = router({
     }),
 
   /**
+   * Download events import template
+   */
+  downloadEventsTemplate: protectedProcedure
+    .mutation(async () => {
+      return await generateEventsTemplate();
+    }),
+
+  /**
    * List export history
    */
   listExports: protectedProcedure
@@ -549,6 +557,101 @@ export const batchImportRouter = router({
         });
         throw error;
       }
+    }),
+
+  /**
+   * Batch import events from Excel
+   */
+  batchImportEvents: protectedProcedure
+    .input(z.object({
+      fileBuffer: z.string(), // Base64 encoded
+      fileName: z.string(),
+    }))
+    .mutation(async ({ input, ctx }) => {
+      // Decode base64 buffer
+      const buffer = Buffer.from(input.fileBuffer, 'base64');
+
+      // Parse Excel
+      const { data, errors } = await parseEventsExcel(buffer.buffer as ArrayBuffer);
+
+      if (errors.length > 0 && data.length === 0) {
+        return {
+          success: false,
+          totalRows: 0,
+          successRows: 0,
+          errorRows: errors.length,
+          errors,
+          preview: [],
+        };
+      }
+
+      // Return preview data for user confirmation
+      return {
+        success: true,
+        totalRows: data.length,
+        successRows: 0, // Will be updated after confirmation
+        errorRows: errors.length,
+        errors,
+        preview: data.slice(0, 10), // Show first 10 rows as preview
+        allData: data, // Full data for confirmation step
+      };
+    }),
+
+  /**
+   * Confirm and execute events batch import
+   */
+  confirmBatchImportEvents: protectedProcedure
+    .input(z.object({
+      events: z.array(z.object({
+        name: z.string(),
+        eventDate: z.string(),
+        registrationDeadline: z.string(),
+        credentialReleaseDate: z.string(),
+        location: z.string().optional(),
+        confronto: z.string().optional(),
+        wo: z.string().optional(),
+        federation: z.string().optional(),
+        eventType: z.string().optional(),
+        notes: z.string().optional(),
+      })),
+    }))
+    .mutation(async ({ input, ctx }) => {
+      let successCount = 0;
+      let errorCount = 0;
+      const importErrors: Array<{ row: number; name: string; error: string }> = [];
+
+      for (let i = 0; i < input.events.length; i++) {
+        const ev = input.events[i];
+        try {
+          await db.createEvent({
+            name: ev.name,
+            eventDate: ev.eventDate as any,
+            registrationDeadline: ev.registrationDeadline as any,
+            credentialReleaseDate: ev.credentialReleaseDate as any,
+            location: ev.location,
+            confronto: ev.confronto,
+            wo: ev.wo,
+            federation: ev.federation,
+            eventType: ev.eventType,
+            notes: ev.notes,
+            status: 'aberto',
+            active: true,
+            createdBy: ctx.user.id,
+          });
+          successCount++;
+        } catch (error: any) {
+          errorCount++;
+          importErrors.push({ row: i + 3, name: ev.name, error: error.message });
+        }
+      }
+
+      return {
+        success: errorCount === 0,
+        totalRows: input.events.length,
+        successRows: successCount,
+        errorRows: errorCount,
+        errors: importErrors,
+      };
     }),
 
   /**

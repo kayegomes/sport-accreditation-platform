@@ -446,3 +446,14 @@
 - [x] JobFunctions.tsx (modal de edição) — já funcionava corretamente (estado local populado em openEditDialog)
 - [x] Users.tsx (modal de edição) — já funcionava corretamente (estado local populado em openEditDialog)
 - [x] Vehicles.tsx (modal de edição) — já funcionava corretamente (estado local populado em openEdit)
+
+## Feature: Importação em Lote de Eventos via Excel
+
+- [x] Analisar fluxo de batch import de colaboradores para replicar o padrão
+- [x] Criar procedures `batchImports.batchImportEvents` e `batchImports.confirmBatchImportEvents` no backend
+- [x] Criar `exports.downloadEventsTemplate` com template Excel (10 colunas, aba Instruções)
+- [x] Implementar funções `generateEventsTemplate` e `parseEventsExcel` no excelExport.ts
+- [x] Implementar modal de importação em lote em Events.tsx (upload → preview → confirmação)
+- [x] Exibir erros de validação por linha no preview
+- [x] Exibir resumo de sucesso/erro após importação
+- [x] Adicionar botões "Template Excel" e "Importar em Lote" no cabeçalho da aba Eventos

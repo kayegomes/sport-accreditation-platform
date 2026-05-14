@@ -4,7 +4,7 @@ import { trpc } from "@/lib/trpc";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Plus, Edit, Trash2, RotateCcw } from "lucide-react";
+import { Plus, Edit, Trash2, RotateCcw, Upload, FileSpreadsheet, Download, CheckCircle, AlertTriangle, Calendar } from "lucide-react";
 import { toast } from "sonner";
 import { EventForm } from "@/components/EventForm";
 
@@ -26,6 +26,15 @@ export default function Events() {
   const [filter, setFilter] = useState<FilterType>("todos");
   const utils = trpc.useUtils();
 
+  // Batch import state
+  const [batchImportOpen, setBatchImportOpen] = useState(false);
+  const [batchFile, setBatchFile] = useState<File | null>(null);
+  const [batchStep, setBatchStep] = useState<"upload" | "preview" | "done">("upload");
+  const [batchPreviewData, setBatchPreviewData] = useState<any[]>([]);
+  const [batchAllData, setBatchAllData] = useState<any[]>([]);
+  const [batchParseErrors, setBatchParseErrors] = useState<any[]>([]);
+  const [batchResult, setBatchResult] = useState<any>(null);
+
   const updateMutation = trpc.events.update.useMutation({
     onSuccess: () => {
       toast.success("Evento atualizado com sucesso!");
@@ -45,13 +54,79 @@ export default function Events() {
     },
   });
 
+  const downloadTemplateMutation = trpc.exports.downloadEventsTemplate.useMutation({
+    onSuccess: (data: any) => {
+      window.open(data.url, "_blank");
+      toast.success("Template baixado com sucesso!");
+    },
+    onError: (err: any) => toast.error(err.message),
+  });
+
+  const parseBatchMutation = trpc.batchImports.batchImportEvents.useMutation({
+    onSuccess: (data: any) => {
+      if (!data.success && data.totalRows === 0) {
+        setBatchParseErrors(data.errors || []);
+        toast.error(`Arquivo inválido: ${data.errors?.length || 0} erros encontrados.`);
+        return;
+      }
+      setBatchPreviewData(data.preview || []);
+      setBatchAllData(data.allData || []);
+      setBatchParseErrors(data.errors || []);
+      setBatchStep("preview");
+      toast.success(`Arquivo lido: ${data.totalRows} evento(s) encontrado(s).`);
+    },
+    onError: (err: any) => toast.error(err.message),
+  });
+
+  const confirmBatchMutation = trpc.batchImports.confirmBatchImportEvents.useMutation({
+    onSuccess: (data: any) => {
+      setBatchResult(data);
+      setBatchStep("done");
+      utils.events.list.invalidate();
+      utils.dashboard.stats.invalidate();
+      if (data.success) {
+        toast.success(`Importação concluída! ${data.successRows} evento(s) criado(s).`);
+      } else {
+        toast.warning(`Importação parcial: ${data.successRows} sucesso, ${data.errorRows} erros.`);
+      }
+    },
+    onError: (err: any) => toast.error(err.message),
+  });
+
+  async function handleBatchUpload() {
+    if (!batchFile) return;
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      const base64 = (e.target?.result as string).split(",")[1];
+      parseBatchMutation.mutate({
+        fileBuffer: base64,
+        fileName: batchFile.name,
+      });
+    };
+    reader.readAsDataURL(batchFile);
+  }
+
+  function handleBatchConfirm() {
+    if (!batchAllData.length) return;
+    confirmBatchMutation.mutate({ events: batchAllData });
+  }
+
+  function resetBatchImport() {
+    setBatchFile(null);
+    setBatchStep("upload");
+    setBatchPreviewData([]);
+    setBatchAllData([]);
+    setBatchParseErrors([]);
+    setBatchResult(null);
+    setBatchImportOpen(false);
+  }
+
   const handleDelete = (eventId: number, eventName: string) => {
     if (confirm(`Tem certeza que deseja excluir o evento "${eventName}"?`)) {
       deleteMutation.mutate({ id: eventId });
     }
   };
 
-  // Compute effective status: if event date is past and status is not already 'concluido', treat as concluded
   const getEffectiveStatus = (event: any): string => {
     if (event.status === "concluido") return "concluido";
     if (isEventPast(event.eventDate)) return "concluido";
@@ -115,13 +190,30 @@ export default function Events() {
           </p>
         </div>
         {(user?.role === 'admin' || user?.role === 'gestor') && (
-          <Button onClick={() => {
-            setSelectedEvent(null);
-            setFormOpen(true);
-          }}>
-            <Plus className="mr-2 h-4 w-4" />
-            Novo Evento
-          </Button>
+          <div className="flex gap-2">
+            <Button
+              variant="outline"
+              onClick={() => downloadTemplateMutation.mutate()}
+              disabled={downloadTemplateMutation.isPending}
+            >
+              <Download className="mr-2 h-4 w-4" />
+              {downloadTemplateMutation.isPending ? "Baixando..." : "Template Excel"}
+            </Button>
+            <Button
+              variant="outline"
+              onClick={() => setBatchImportOpen(true)}
+            >
+              <Upload className="mr-2 h-4 w-4" />
+              Importar em Lote
+            </Button>
+            <Button onClick={() => {
+              setSelectedEvent(null);
+              setFormOpen(true);
+            }}>
+              <Plus className="mr-2 h-4 w-4" />
+              Novo Evento
+            </Button>
+          </div>
         )}
       </div>
 
@@ -265,6 +357,192 @@ export default function Events() {
         onOpenChange={setFormOpen}
         event={selectedEvent}
       />
+
+      {/* Batch Import Modal */}
+      {batchImportOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
+          <div className="bg-background rounded-lg shadow-xl p-6 w-full max-w-2xl mx-4 max-h-[90vh] overflow-y-auto">
+            <h2 className="text-lg font-semibold mb-1 flex items-center gap-2">
+              <FileSpreadsheet className="h-5 w-5 text-primary" />
+              Importar Eventos em Lote
+            </h2>
+            <p className="text-sm text-muted-foreground mb-4">
+              Use o botão <strong>Template Excel</strong> para baixar o modelo correto antes de importar.
+            </p>
+
+            {/* Step: Upload */}
+            {batchStep === "upload" && (
+              <div className="space-y-4">
+                <div
+                  className="border-2 border-dashed border-border rounded-lg p-8 text-center cursor-pointer hover:border-primary transition-colors"
+                  onDragOver={(e) => e.preventDefault()}
+                  onDrop={(e) => {
+                    e.preventDefault();
+                    const file = e.dataTransfer.files[0];
+                    if (file) setBatchFile(file);
+                  }}
+                  onClick={() => document.getElementById("events-batch-input")?.click()}
+                >
+                  <FileSpreadsheet className="h-10 w-10 text-muted-foreground mx-auto mb-2" />
+                  {batchFile ? (
+                    <div>
+                      <p className="font-medium text-foreground">{batchFile.name}</p>
+                      <p className="text-sm text-muted-foreground">{(batchFile.size / 1024).toFixed(1)} KB</p>
+                    </div>
+                  ) : (
+                    <div>
+                      <p className="font-medium">Arraste o arquivo aqui ou clique para selecionar</p>
+                      <p className="text-sm text-muted-foreground mt-1">Apenas arquivos .xlsx</p>
+                    </div>
+                  )}
+                  <input
+                    id="events-batch-input"
+                    type="file"
+                    accept=".xlsx"
+                    className="hidden"
+                    onChange={(e) => { const f = e.target.files?.[0]; if (f) setBatchFile(f); }}
+                  />
+                </div>
+
+                {/* Parse errors shown during upload step */}
+                {batchParseErrors.length > 0 && (
+                  <div className="rounded-lg bg-destructive/10 border border-destructive/20 p-3">
+                    <p className="text-sm font-medium text-destructive mb-2 flex items-center gap-1">
+                      <AlertTriangle className="h-4 w-4" />
+                      {batchParseErrors.length} erro(s) encontrado(s) no arquivo:
+                    </p>
+                    <ul className="text-xs text-destructive space-y-1 max-h-32 overflow-y-auto">
+                      {batchParseErrors.map((e: any, i: number) => (
+                        <li key={i}>Linha {e.row}: {e.message}</li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+
+                <div className="flex justify-end gap-2">
+                  <Button variant="outline" onClick={resetBatchImport}>Cancelar</Button>
+                  <Button
+                    onClick={handleBatchUpload}
+                    disabled={!batchFile || parseBatchMutation.isPending}
+                  >
+                    {parseBatchMutation.isPending ? "Lendo arquivo..." : "Próximo"}
+                  </Button>
+                </div>
+              </div>
+            )}
+
+            {/* Step: Preview */}
+            {batchStep === "preview" && (
+              <div className="space-y-4">
+                <div className="rounded-lg bg-muted p-3 flex items-center gap-3">
+                  <Calendar className="h-5 w-5 text-primary shrink-0" />
+                  <div>
+                    <p className="text-sm font-medium">{batchAllData.length} evento(s) prontos para importar</p>
+                    {batchParseErrors.length > 0 && (
+                      <p className="text-xs text-destructive">{batchParseErrors.length} linha(s) com erro serão ignoradas</p>
+                    )}
+                  </div>
+                </div>
+
+                {/* Preview table */}
+                <div className="rounded-lg border overflow-hidden">
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-xs">
+                      <thead className="bg-muted">
+                        <tr>
+                          <th className="text-left p-2 font-medium">Nome do Evento</th>
+                          <th className="text-left p-2 font-medium">Data</th>
+                          <th className="text-left p-2 font-medium">Local</th>
+                          <th className="text-left p-2 font-medium">Confronto</th>
+                          <th className="text-left p-2 font-medium">WO</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {batchPreviewData.map((ev: any, i: number) => (
+                          <tr key={i} className="border-t">
+                            <td className="p-2 max-w-[200px] truncate">{ev.name}</td>
+                            <td className="p-2 whitespace-nowrap">{ev.eventDate ? new Date(ev.eventDate + 'T12:00:00').toLocaleDateString('pt-BR') : '-'}</td>
+                            <td className="p-2 max-w-[150px] truncate">{ev.location || '-'}</td>
+                            <td className="p-2 max-w-[150px] truncate">{ev.confronto || '-'}</td>
+                            <td className="p-2">{ev.wo || '-'}</td>
+                          </tr>
+                        ))}
+                        {batchAllData.length > 10 && (
+                          <tr className="border-t bg-muted/50">
+                            <td colSpan={5} className="p-2 text-center text-muted-foreground">
+                              ... e mais {batchAllData.length - 10} evento(s)
+                            </td>
+                          </tr>
+                        )}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+
+                {/* Parse errors in preview */}
+                {batchParseErrors.length > 0 && (
+                  <div className="rounded-lg bg-destructive/10 border border-destructive/20 p-3">
+                    <p className="text-sm font-medium text-destructive mb-1 flex items-center gap-1">
+                      <AlertTriangle className="h-4 w-4" />
+                      Linhas com erro (serão ignoradas):
+                    </p>
+                    <ul className="text-xs text-destructive space-y-0.5 max-h-24 overflow-y-auto">
+                      {batchParseErrors.map((e: any, i: number) => (
+                        <li key={i}>Linha {e.row}: {e.message}</li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+
+                <div className="flex justify-end gap-2">
+                  <Button variant="outline" onClick={() => setBatchStep("upload")}>Voltar</Button>
+                  <Button
+                    onClick={handleBatchConfirm}
+                    disabled={confirmBatchMutation.isPending || batchAllData.length === 0}
+                  >
+                    {confirmBatchMutation.isPending ? "Importando..." : `Confirmar Importação (${batchAllData.length})`}
+                  </Button>
+                </div>
+              </div>
+            )}
+
+            {/* Step: Done */}
+            {batchStep === "done" && batchResult && (
+              <div className="space-y-4 text-center">
+                <div className={`rounded-full p-4 w-16 h-16 mx-auto flex items-center justify-center ${batchResult.success ? 'bg-green-100' : 'bg-yellow-100'}`}>
+                  {batchResult.success
+                    ? <CheckCircle className="h-8 w-8 text-green-600" />
+                    : <AlertTriangle className="h-8 w-8 text-yellow-600" />
+                  }
+                </div>
+                <p className="font-medium text-lg">
+                  {batchResult.success ? "Importação Concluída!" : "Importação Parcial"}
+                </p>
+                <div className="rounded-lg bg-muted p-4 text-left space-y-1">
+                  <p className="text-sm"><span className="font-medium">Total processado:</span> {batchResult.totalRows}</p>
+                  <p className="text-sm text-green-600"><span className="font-medium">Criados com sucesso:</span> {batchResult.successRows}</p>
+                  {batchResult.errorRows > 0 && (
+                    <p className="text-sm text-destructive"><span className="font-medium">Erros:</span> {batchResult.errorRows}</p>
+                  )}
+                </div>
+                {batchResult.errors?.length > 0 && (
+                  <div className="rounded-lg bg-destructive/10 border border-destructive/20 p-3 text-left">
+                    <p className="text-xs font-medium text-destructive mb-1">Detalhes dos erros:</p>
+                    <ul className="text-xs text-destructive space-y-0.5 max-h-24 overflow-y-auto">
+                      {batchResult.errors.map((e: any, i: number) => (
+                        <li key={i}>{e.name}: {e.error}</li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+                <div className="flex justify-end">
+                  <Button onClick={resetBatchImport}>Fechar</Button>
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
     </div>
   );
 }
