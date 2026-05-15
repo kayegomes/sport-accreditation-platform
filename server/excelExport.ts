@@ -340,35 +340,40 @@ export async function generateAccreditationsExcel(
 
 /**
  * Generate Excel TEMPLATE for collaborators batch import
+ * Columns match exactly the manual form labels in CollaboratorForm.tsx
  */
 export async function generateCollaboratorsTemplate(): Promise<{ url: string; fileKey: string; fileName: string }> {
   const workbook = new ExcelJS.Workbook();
   const worksheet = workbook.addWorksheet('Colaboradores');
 
-  // Header row
+  // Header row — names match CollaboratorForm.tsx labels exactly
   worksheet.columns = [
-    { header: 'Nome *', key: 'name', width: 30 },
+    { header: 'Nome Completo *', key: 'name', width: 30 },
     { header: 'CPF *', key: 'cpf', width: 15 },
     { header: 'Email *', key: 'email', width: 30 },
     { header: 'Telefone *', key: 'phone', width: 15 },
-    { header: 'Função (nome exato)', key: 'jobFunction', width: 25 },
-    { header: 'Observações', key: 'notes', width: 30 },
+    { header: 'Função', key: 'jobFunction', width: 25 },
+    { header: 'Fornecedor', key: 'supplierName', width: 30 },
+    { header: 'Acesso', key: 'access', width: 20 },
+    { header: 'Informações do Veículo', key: 'vehicleInfo', width: 35 },
   ];
 
   // Style header
   const headerRow = worksheet.getRow(1);
   headerRow.font = { bold: true, color: { argb: 'FFFFFFFF' } };
   headerRow.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF4472C4' } };
-  headerRow.height = 20;
+  headerRow.height = 22;
 
-  // Example row
+  // Example row (row 2) — user can overwrite this row with real data
   worksheet.addRow({
     name: 'João da Silva',
     cpf: '12345678901',
     email: 'joao@exemplo.com',
     phone: '11999999999',
     jobFunction: 'Câmera',
-    notes: 'Observação opcional',
+    supplierName: 'Nome do Fornecedor (opcional)',
+    access: 'Acesso opcional',
+    vehicleInfo: 'Informação opcional do veículo',
   });
 
   const exampleRow = worksheet.getRow(2);
@@ -376,21 +381,24 @@ export async function generateCollaboratorsTemplate(): Promise<{ url: string; fi
 
   // Instructions sheet
   const instrSheet = workbook.addWorksheet('Instruções');
-  instrSheet.getColumn(1).width = 80;
-  instrSheet.addRow(['INSTRUÇÕES PARA IMPORTAÇÃO DE COLABORADORES']);
+  instrSheet.getColumn(1).width = 90;
+  instrSheet.addRow(['INSTRUÇÕES PARA IMPORTAÇÃO DE COLABORADORES EM LOTE']);
   instrSheet.getRow(1).font = { bold: true, size: 14 };
   instrSheet.addRow(['']);
   instrSheet.addRow(['Campos obrigatórios (marcados com *):']);
-  instrSheet.addRow(['  - Nome: Nome completo do colaborador']);
+  instrSheet.addRow(['  - Nome Completo: Nome completo do colaborador']);
   instrSheet.addRow(['  - CPF: Apenas números (11 dígitos), sem pontos ou traços']);
   instrSheet.addRow(['  - Email: Endereço de e-mail válido']);
-  instrSheet.addRow(['  - Telefone: Apenas números, com DDD']);
+  instrSheet.addRow(['  - Telefone: Apenas números, com DDD (ex: 11999999999)']);
   instrSheet.addRow(['']);
   instrSheet.addRow(['Campos opcionais:']);
   instrSheet.addRow(['  - Função: Nome exato da função cadastrada no sistema']);
-  instrSheet.addRow(['  - Observações: Informações adicionais']);
+  instrSheet.addRow(['  - Fornecedor: Nome do fornecedor (para vincular o colaborador ao fornecedor correto)']);
+  instrSheet.addRow(['  - Acesso: Tipo de acesso do colaborador']);
+  instrSheet.addRow(['  - Informações do Veículo: Dados do veículo do colaborador']);
   instrSheet.addRow(['']);
-  instrSheet.addRow(['ATENÇÃO: Não altere o cabeçalho da planilha. A linha 2 é apenas um exemplo e será ignorada.']);
+  instrSheet.addRow(['ATENÇÃO: Não altere o cabeçalho (linha 1). A linha 2 é um exemplo — você pode sobrescrevê-la com dados reais.']);
+  instrSheet.addRow(['Os dados começam a ser lidos a partir da linha 2. Linhas vazias são ignoradas automaticamente.']);
 
   const buffer = await workbook.xlsx.writeBuffer();
   const fileName = `template_colaboradores.xlsx`;
@@ -601,7 +609,18 @@ export async function parseVehiclesExcel(buffer: ArrayBuffer): Promise<{
 }
 
 /**
- * Parse uploaded Excel file for batch import
+ * Parse uploaded Excel file for batch import of collaborators
+ * Columns (matching CollaboratorForm.tsx labels):
+ *   1: Nome Completo *
+ *   2: CPF *
+ *   3: Email *
+ *   4: Telefone *
+ *   5: Função (optional)
+ *   6: Fornecedor (optional)
+ *   7: Acesso (optional)
+ *   8: Informações do Veículo (optional)
+ * Row 1 = header (skipped)
+ * Row 2+ = data (example row on row 2 is treated as data if filled, skipped if empty)
  */
 export async function parseCollaboratorsExcel(buffer: ArrayBuffer): Promise<{
   data: Array<{
@@ -610,6 +629,8 @@ export async function parseCollaboratorsExcel(buffer: ArrayBuffer): Promise<{
     email: string;
     phone: string;
     jobFunction?: string;
+    supplierName?: string;
+    access?: string;
     vehicleInfo?: string;
   }>;
   errors: Array<{ row: number; message: string }>;
@@ -625,9 +646,8 @@ export async function parseCollaboratorsExcel(buffer: ArrayBuffer): Promise<{
   const data: any[] = [];
   const errors: Array<{ row: number; message: string }> = [];
 
-  // Expected columns: Nome, CPF, Email, Telefone, Função (optional), Veículo (optional)
   worksheet.eachRow((row, rowNumber) => {
-    // Skip header row
+    // Skip header row (row 1)
     if (rowNumber === 1) return;
 
     const name = row.getCell(1).value?.toString().trim();
@@ -635,13 +655,18 @@ export async function parseCollaboratorsExcel(buffer: ArrayBuffer): Promise<{
     const email = row.getCell(3).value?.toString().trim();
     const phone = row.getCell(4).value?.toString().trim();
     const jobFunction = row.getCell(5).value?.toString().trim();
-    const vehicleInfo = row.getCell(6).value?.toString().trim();
+    const supplierName = row.getCell(6).value?.toString().trim();
+    const access = row.getCell(7).value?.toString().trim();
+    const vehicleInfo = row.getCell(8).value?.toString().trim();
+
+    // Skip completely empty rows
+    if (!name && !cpf && !email && !phone) return;
 
     // Validate required fields
     if (!name || !cpf || !email || !phone) {
       errors.push({
         row: rowNumber,
-        message: 'Campos obrigatórios faltando (Nome, CPF, Email, Telefone)',
+        message: `Campos obrigatórios faltando (Nome Completo, CPF, Email, Telefone)`,
       });
       return;
     }
@@ -651,7 +676,7 @@ export async function parseCollaboratorsExcel(buffer: ArrayBuffer): Promise<{
     if (cpfClean.length !== 11) {
       errors.push({
         row: rowNumber,
-        message: 'CPF inválido (deve conter 11 dígitos)',
+        message: `CPF inválido na linha ${rowNumber}: deve conter 11 dígitos (sem pontos ou traços)`,
       });
       return;
     }
@@ -660,7 +685,7 @@ export async function parseCollaboratorsExcel(buffer: ArrayBuffer): Promise<{
     if (!email.includes('@')) {
       errors.push({
         row: rowNumber,
-        message: 'Email inválido',
+        message: `Email inválido na linha ${rowNumber}: "${email}"`,
       });
       return;
     }
@@ -671,6 +696,8 @@ export async function parseCollaboratorsExcel(buffer: ArrayBuffer): Promise<{
       email,
       phone,
       jobFunction: jobFunction || undefined,
+      supplierName: supplierName || undefined,
+      access: access || undefined,
       vehicleInfo: vehicleInfo || undefined,
     });
   });
@@ -685,13 +712,14 @@ export async function generateEventsTemplate(): Promise<{ url: string; fileKey: 
   const workbook = new ExcelJS.Workbook();
   const worksheet = workbook.addWorksheet('Eventos');
 
+  // Columns match EventForm.tsx labels exactly
   worksheet.columns = [
     { header: 'Nome do Evento *', key: 'name', width: 40 },
     { header: 'Data do Evento * (DD/MM/AAAA)', key: 'eventDate', width: 28 },
-    { header: 'Prazo de Solicitação * (DD/MM/AAAA)', key: 'registrationDeadline', width: 35 },
-    { header: 'Prazo de Aprovação * (DD/MM/AAAA)', key: 'credentialReleaseDate', width: 34 },
     { header: 'Local', key: 'location', width: 30 },
     { header: 'Confronto', key: 'confronto', width: 30 },
+    { header: 'Prazo de Cadastro * (DD/MM/AAAA)', key: 'registrationDeadline', width: 34 },
+    { header: 'Liberação de Credenciais * (DD/MM/AAAA)', key: 'credentialReleaseDate', width: 38 },
     { header: 'WO', key: 'wo', width: 15 },
     { header: 'Federação', key: 'federation', width: 20 },
     { header: 'Tipo de Evento', key: 'eventType', width: 20 },
@@ -704,16 +732,16 @@ export async function generateEventsTemplate(): Promise<{ url: string; fileKey: 
   headerRow.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFED7D31' } };
   headerRow.height = 22;
 
-  // Example row
+  // Example row (row 2) — user can overwrite this row with real data
   worksheet.addRow({
-    name: 'Flamengo x Vasco - Campeonato Carioca',
-    eventDate: '15/06/2026',
-    registrationDeadline: '11/06/2026',
-    credentialReleaseDate: '12/06/2026',
-    location: 'Maracanã - Rio de Janeiro/RJ',
-    confronto: 'Flamengo x Vasco',
+    name: 'Copa do Brasil - Atlético-MG x São Paulo',
+    eventDate: '09/06/2026',
+    location: 'Arena MRV - Belo Horizonte/MG',
+    confronto: 'Atlético-MG x São Paulo',
+    registrationDeadline: '05/06/2026',
+    credentialReleaseDate: '06/06/2026',
     wo: 'WO-2026-001',
-    federation: 'FERJ',
+    federation: 'CBF',
     eventType: 'Futebol',
     notes: 'Observação opcional',
   });
@@ -729,8 +757,8 @@ export async function generateEventsTemplate(): Promise<{ url: string; fileKey: 
   instrSheet.addRow(['']);
   instrSheet.addRow(['Campos obrigatórios (marcados com *):']);
   instrSheet.addRow(['  - Nome do Evento: Nome completo do evento']);
-  instrSheet.addRow(['  - Data do Evento: Data no formato DD/MM/AAAA (ex: 15/06/2026)']);
-  instrSheet.addRow(['  - Prazo de Solicitação: Data limite para solicitações (formato DD/MM/AAAA)']);
+  instrSheet.addRow(['  - Data do Evento: Data no formato DD/MM/AAAA (ex: 09/06/2026)']);
+  instrSheet.addRow(['  - Prazo de Cadastro: Data limite para solicitações (D-4 do evento, formato DD/MM/AAAA)']);
   instrSheet.addRow(['  - Prazo de Aprovação: Data de liberação de credenciais (formato DD/MM/AAAA)']);
   instrSheet.addRow(['']);
   instrSheet.addRow(['Campos opcionais:']);

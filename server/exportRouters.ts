@@ -504,6 +504,10 @@ export const batchImportRouter = router({
         let errorCount = 0;
         const importErrors: any[] = [];
 
+        // Pre-load all suppliers and job functions for name lookup
+        const allSuppliers = await db.getAllSuppliers();
+        const allJobFunctions = await db.getAllJobFunctions();
+
         for (const row of data) {
           try {
             // Check if CPF already exists
@@ -514,14 +518,36 @@ export const batchImportRouter = router({
               continue;
             }
 
+            // Resolve supplierId: use supplierName from row if provided, else fall back to batchImport.supplierId
+            let resolvedSupplierId = batchImport.supplierId;
+            const rowSupplierName = row.supplierName as string | undefined;
+            if (rowSupplierName) {
+              const found = allSuppliers.find((s: any) =>
+                s.name.toLowerCase().trim() === rowSupplierName.toLowerCase().trim()
+              );
+              if (found) resolvedSupplierId = found.id;
+            }
+
+            // Resolve jobFunctionId by name
+            let resolvedJobFunctionId: number | undefined;
+            const rowJobFunction = row.jobFunction as string | undefined;
+            if (rowJobFunction) {
+              const found = allJobFunctions.find((jf: any) =>
+                jf.name.toLowerCase().trim() === rowJobFunction.toLowerCase().trim()
+              );
+              if (found) resolvedJobFunctionId = found.id;
+            }
+
             // Create collaborator
             await db.createCollaborator({
-              supplierId: batchImport.supplierId,
+              supplierId: resolvedSupplierId,
               name: row.name,
               cpf: row.cpf,
               email: row.email,
               phone: row.phone,
               vehicleInfo: row.vehicleInfo,
+              access: row.access,
+              defaultJobFunctionId: resolvedJobFunctionId,
               active: true,
             });
 

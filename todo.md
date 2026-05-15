@@ -457,3 +457,19 @@
 - [x] Exibir erros de validação por linha no preview
 - [x] Exibir resumo de sucesso/erro após importação
 - [x] Adicionar botões "Template Excel" e "Importar em Lote" no cabeçalho da aba Eventos
+
+## Bug Fix: Importação em Lote de Colaboradores + Templates Excel
+
+- [x] Corrigir bug na importação em lote de colaboradores (linha 2 de exemplo era processada como dado real)
+- [x] Adicionar coluna "Fornecedor" no template Excel de colaboradores
+- [x] Template Excel de colaboradores: ler a partir da linha 2 (sobrescrever exemplo), ignorar linhas vazias
+- [x] Template Excel de eventos: ler a partir da linha 2 (sobrescrever exemplo)
+- [x] Alinhar nomes das colunas dos templates com os campos do formulário manual
+- [x] Adicionar colunas Acesso e Informações do Veículo no template de colaboradores
+- [x] processBatchImport: resolver supplierId e jobFunctionId por nome (lookup)
+
+## Bug Fix: Card do Evento
+
+- [x] Corrigir layout do card: confronto abaixo do nome (text-foreground/80), local e data na CardDescription
+- [x] Corrigir bug de data: adicionar 'T12:00:00' para evitar problema de fuso horário UTC-3
+- [x] Corrigir campos: exibir Prazo de Cadastro (D-4) e Liberação de Credenciais (D-3) separadamente no card

@@ -245,11 +245,11 @@ export default function Events() {
                     <div>
                       <CardTitle>{event.name}</CardTitle>
                       {(event as any).confronto && (
-                        <p className="text-sm font-medium text-muted-foreground mt-0.5">{(event as any).confronto}</p>
+                        <p className="text-sm font-medium text-foreground/80 mt-0.5">{(event as any).confronto}</p>
                       )}
-                      <CardDescription>
+                      <CardDescription className="mt-1">
                         {event.location && `${event.location} • `}
-                        {new Date(event.eventDate).toLocaleDateString('pt-BR')}
+                        {new Date(event.eventDate + 'T12:00:00').toLocaleDateString('pt-BR')}
                       </CardDescription>
                     </div>
                     {getStatusBadge(effectiveStatus)}
@@ -331,9 +331,17 @@ export default function Events() {
                     <div>
                       <p className="text-muted-foreground">Prazo de Cadastro</p>
                       <p className="font-medium">
-                        {new Date(event.registrationDeadline).toLocaleDateString('pt-BR')}
+                        {new Date(event.registrationDeadline + 'T12:00:00').toLocaleDateString('pt-BR')}
                       </p>
                     </div>
+                    {event.credentialReleaseDate && (
+                      <div>
+                        <p className="text-muted-foreground">Liberação de Credenciais</p>
+                        <p className="font-medium">
+                          {new Date(event.credentialReleaseDate + 'T12:00:00').toLocaleDateString('pt-BR')}
+                        </p>
+                      </div>
+                    )}
                   </div>
                 </CardContent>
               </Card>
