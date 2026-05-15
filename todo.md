@@ -512,3 +512,13 @@
 - [x] Botão para remover foto
 - [x] Validação de tipo (apenas imagens) e tamanho máximo (5MB)
 - [x] Botão desabilitado durante upload para evitar duplo envio
+
+## Feature: Seleção Múltipla de Fornecedores em Conceder Acesso
+
+- [x] Criar procedure `eventSuppliers.grantAccessBatch` para aceitar array de supplierIds
+- [x] Atualizar modal "Conceder Acesso" em EventAccess.tsx com checkboxes para múltiplos fornecedores
+- [x] Exibir apenas fornecedores que ainda não têm acesso ao evento (filtro automático)
+- [x] Botão "Selecionar todos" / "Desmarcar todos" para concessão em massa
+- [x] Barra de busca para filtrar fornecedores no modal
+- [x] Contador de selecionados no botão de confirmação
+- [x] Toast com resumo de concedidos vs. já existentes

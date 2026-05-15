@@ -53,6 +53,60 @@ export const eventSupplierRouter = router({
     }),
 
   /**
+   * Grant access to multiple suppliers at once (admin only)
+   */
+  grantAccessBatch: protectedProcedure
+    .input(z.object({
+      eventId: z.number(),
+      supplierIds: z.array(z.number()).min(1, "Selecione ao menos um fornecedor"),
+      notes: z.string().optional(),
+    }))
+    .mutation(async ({ input, ctx }) => {
+      await requireAdmin(ctx);
+
+      const results: { supplierId: number; success: boolean; skipped: boolean }[] = [];
+
+      for (const supplierId of input.supplierIds) {
+        // Skip if already has access
+        const existing = await db.getEventSupplierAccess(input.eventId, supplierId);
+        if (existing) {
+          results.push({ supplierId, success: false, skipped: true });
+          continue;
+        }
+
+        const id = await db.grantEventAccess({
+          eventId: input.eventId,
+          supplierId,
+          grantedBy: ctx.user.id,
+          notes: input.notes,
+        });
+
+        await db.createAuditLog({
+          userId: ctx.user.id,
+          userName: ctx.user.name || "Unknown",
+          action: "GRANT_ACCESS",
+          entityType: "EVENT_SUPPLIER",
+          entityId: id,
+          details: JSON.stringify({
+            eventId: input.eventId,
+            supplierId,
+            notes: input.notes,
+            batch: true,
+          }),
+          ipAddress: ctx.req.headers["x-forwarded-for"] as string || "unknown",
+          userAgent: ctx.req.headers["user-agent"] || "unknown",
+        });
+
+        results.push({ supplierId, success: true, skipped: false });
+      }
+
+      const granted = results.filter((r) => r.success).length;
+      const skipped = results.filter((r) => r.skipped).length;
+
+      return { results, granted, skipped };
+    }),
+
+  /**
    * Revoke supplier access to event (admin only)
    */
   revokeAccess: protectedProcedure

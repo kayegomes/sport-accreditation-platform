@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { trpc } from "@/lib/trpc";
 import { Button } from "@/components/ui/button";
@@ -28,8 +28,10 @@ import {
 } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { Textarea } from "@/components/ui/textarea";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Input } from "@/components/ui/input";
 import { toast } from "sonner";
-import { Shield, UserPlus, UserMinus, Clock, User } from "lucide-react";
+import { Shield, UserPlus, UserMinus, Clock, User, Search } from "lucide-react";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
 
@@ -37,24 +39,32 @@ export default function EventAccess() {
   const { user, loading: authLoading } = useAuth();
   const [selectedEventId, setSelectedEventId] = useState<number | null>(null);
   const [showGrantDialog, setShowGrantDialog] = useState(false);
-  const [selectedSupplierId, setSelectedSupplierId] = useState<string>("");
+  const [selectedSupplierIds, setSelectedSupplierIds] = useState<Set<number>>(new Set());
   const [notes, setNotes] = useState("");
+  const [supplierSearch, setSupplierSearch] = useState("");
 
   const { data: events, isLoading: eventsLoading } = trpc.events.list.useQuery();
   const { data: suppliers, isLoading: suppliersLoading } = trpc.suppliers.list.useQuery();
-  const { data: eventSuppliers, isLoading: eventSuppliersLoading, refetch } = 
+  const { data: eventSuppliers, isLoading: eventSuppliersLoading, refetch } =
     trpc.eventSuppliers.getEventSuppliers.useQuery(
       { eventId: selectedEventId! },
       { enabled: selectedEventId !== null }
     );
 
-  const grantAccess = trpc.eventSuppliers.grantAccess.useMutation({
-    onSuccess: () => {
-      toast.success("Acesso concedido com sucesso!");
+  const grantAccessBatch = trpc.eventSuppliers.grantAccessBatch.useMutation({
+    onSuccess: (data) => {
+      if (data.skipped > 0 && data.granted === 0) {
+        toast.warning(`${data.skipped} fornecedor(es) já possuem acesso a este evento.`);
+      } else if (data.skipped > 0) {
+        toast.success(`Acesso concedido a ${data.granted} fornecedor(es). ${data.skipped} já tinham acesso.`);
+      } else {
+        toast.success(`Acesso concedido a ${data.granted} fornecedor(es) com sucesso!`);
+      }
       refetch();
       setShowGrantDialog(false);
-      setSelectedSupplierId("");
+      setSelectedSupplierIds(new Set());
       setNotes("");
+      setSupplierSearch("");
     },
     onError: (error: any) => {
       toast.error(`Erro ao conceder acesso: ${error.message}`);
@@ -70,6 +80,46 @@ export default function EventAccess() {
       toast.error(`Erro ao revogar acesso: ${error.message}`);
     },
   });
+
+  // IDs dos fornecedores que já têm acesso ativo ao evento selecionado
+  const supplierIdsWithAccess = useMemo(() => {
+    return new Set(
+      (eventSuppliers ?? [])
+        .filter((es) => es.active)
+        .map((es) => es.supplierId)
+    );
+  }, [eventSuppliers]);
+
+  // Fornecedores disponíveis para concessão (ativos e sem acesso ainda)
+  const availableSuppliers = useMemo(() => {
+    return (suppliers ?? [])
+      .filter((s) => s.active && !supplierIdsWithAccess.has(s.id))
+      .filter((s) =>
+        supplierSearch.trim() === "" ||
+        s.name.toLowerCase().includes(supplierSearch.toLowerCase())
+      );
+  }, [suppliers, supplierIdsWithAccess, supplierSearch]);
+
+  const allAvailableSelected =
+    availableSuppliers.length > 0 &&
+    availableSuppliers.every((s) => selectedSupplierIds.has(s.id));
+
+  const toggleSupplier = (id: number) => {
+    setSelectedSupplierIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  };
+
+  const toggleSelectAll = () => {
+    if (allAvailableSelected) {
+      setSelectedSupplierIds(new Set());
+    } else {
+      setSelectedSupplierIds(new Set(availableSuppliers.map((s) => s.id)));
+    }
+  };
 
   if (authLoading || eventsLoading || suppliersLoading) {
     return (
@@ -101,27 +151,30 @@ export default function EventAccess() {
   }
 
   const handleGrantAccess = () => {
-    if (!selectedEventId || !selectedSupplierId) {
-      toast.error("Selecione um evento e um fornecedor");
+    if (!selectedEventId || selectedSupplierIds.size === 0) {
+      toast.error("Selecione ao menos um fornecedor");
       return;
     }
 
-    grantAccess.mutate({
+    grantAccessBatch.mutate({
       eventId: selectedEventId,
-      supplierId: parseInt(selectedSupplierId),
+      supplierIds: Array.from(selectedSupplierIds),
       notes: notes || undefined,
     });
   };
 
   const handleRevokeAccess = (supplierId: number) => {
     if (!selectedEventId) return;
-
     if (confirm("Tem certeza que deseja revogar o acesso deste fornecedor?")) {
-      revokeAccess.mutate({
-        eventId: selectedEventId,
-        supplierId,
-      });
+      revokeAccess.mutate({ eventId: selectedEventId, supplierId });
     }
+  };
+
+  const handleOpenDialog = () => {
+    setSelectedSupplierIds(new Set());
+    setNotes("");
+    setSupplierSearch("");
+    setShowGrantDialog(true);
   };
 
   return (
@@ -153,7 +206,10 @@ export default function EventAccess() {
             <SelectContent>
               {events?.map((event) => (
                 <SelectItem key={event.id} value={event.id.toString()}>
-                  {event.name} - {event.eventDate ? format(new Date(event.eventDate), "dd/MM/yyyy", { locale: ptBR }) : ""}
+                  {event.confronto ? `${event.confronto} — ` : ""}{event.name}
+                  {event.eventDate
+                    ? ` · ${format(new Date(event.eventDate instanceof Date ? event.eventDate : event.eventDate + "T12:00:00"), "dd/MM/yyyy", { locale: ptBR })}`
+                    : ""}
                 </SelectItem>
               ))}
             </SelectContent>
@@ -171,7 +227,7 @@ export default function EventAccess() {
                   Lista de fornecedores autorizados a acessar este evento
                 </CardDescription>
               </div>
-              <Button onClick={() => setShowGrantDialog(true)}>
+              <Button onClick={handleOpenDialog}>
                 <UserPlus className="mr-2 h-4 w-4" />
                 Conceder Acesso
               </Button>
@@ -246,34 +302,91 @@ export default function EventAccess() {
         </Card>
       )}
 
+      {/* Grant Access Dialog — multi-select */}
       <Dialog open={showGrantDialog} onOpenChange={setShowGrantDialog}>
-        <DialogContent>
+        <DialogContent className="max-w-lg">
           <DialogHeader>
             <DialogTitle>Conceder Acesso ao Evento</DialogTitle>
             <DialogDescription>
-              Selecione um fornecedor para conceder acesso a este evento
+              Selecione um ou mais fornecedores para conceder acesso a este evento.
+              Fornecedores que já possuem acesso não são exibidos.
             </DialogDescription>
           </DialogHeader>
 
           <div className="space-y-4">
-            <div>
-              <label className="text-sm font-medium mb-2 block">Fornecedor</label>
-              <Select value={selectedSupplierId} onValueChange={setSelectedSupplierId}>
-                <SelectTrigger>
-                  <SelectValue placeholder="Selecione um fornecedor" />
-                </SelectTrigger>
-                <SelectContent>
-                  {suppliers
-                    ?.filter(s => s.active)
-                    .map((supplier) => (
-                      <SelectItem key={supplier.id} value={supplier.id.toString()}>
-                        {supplier.name}
-                      </SelectItem>
-                    ))}
-                </SelectContent>
-              </Select>
+            {/* Search */}
+            <div className="relative">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+              <Input
+                className="pl-9"
+                placeholder="Buscar fornecedor..."
+                value={supplierSearch}
+                onChange={(e) => setSupplierSearch(e.target.value)}
+              />
             </div>
 
+            {/* Select all toggle */}
+            {availableSuppliers.length > 0 && (
+              <div
+                className="flex items-center gap-2 cursor-pointer select-none pb-1 border-b"
+                onClick={toggleSelectAll}
+              >
+                <Checkbox
+                  checked={allAvailableSelected}
+                  onCheckedChange={toggleSelectAll}
+                  id="select-all"
+                />
+                <label htmlFor="select-all" className="text-sm font-medium cursor-pointer">
+                  {allAvailableSelected ? "Desmarcar todos" : "Selecionar todos"}
+                  <span className="ml-1 text-muted-foreground font-normal">
+                    ({availableSuppliers.length})
+                  </span>
+                </label>
+              </div>
+            )}
+
+            {/* Supplier list */}
+            <div className="max-h-56 overflow-y-auto space-y-1 pr-1">
+              {availableSuppliers.length === 0 ? (
+                <p className="text-sm text-muted-foreground text-center py-4">
+                  {supplierSearch
+                    ? "Nenhum fornecedor encontrado para esta busca."
+                    : "Todos os fornecedores ativos já têm acesso a este evento."}
+                </p>
+              ) : (
+                availableSuppliers.map((supplier) => (
+                  <div
+                    key={supplier.id}
+                    className="flex items-center gap-3 rounded-md px-2 py-2 hover:bg-muted cursor-pointer"
+                    onClick={() => toggleSupplier(supplier.id)}
+                  >
+                    <Checkbox
+                      checked={selectedSupplierIds.has(supplier.id)}
+                      onCheckedChange={() => toggleSupplier(supplier.id)}
+                      id={`supplier-${supplier.id}`}
+                    />
+                    <label
+                      htmlFor={`supplier-${supplier.id}`}
+                      className="text-sm cursor-pointer flex-1"
+                    >
+                      <span className="font-medium">{supplier.name}</span>
+                      {supplier.cnpj && (
+                        <span className="ml-2 text-muted-foreground text-xs">{supplier.cnpj}</span>
+                      )}
+                    </label>
+                  </div>
+                ))
+              )}
+            </div>
+
+            {/* Selection summary */}
+            {selectedSupplierIds.size > 0 && (
+              <p className="text-sm text-primary font-medium">
+                {selectedSupplierIds.size} fornecedor(es) selecionado(s)
+              </p>
+            )}
+
+            {/* Notes */}
             <div>
               <label className="text-sm font-medium mb-2 block">
                 Observações (opcional)
@@ -282,7 +395,7 @@ export default function EventAccess() {
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
                 placeholder="Motivo da concessão de acesso..."
-                rows={3}
+                rows={2}
               />
             </div>
           </div>
@@ -293,9 +406,11 @@ export default function EventAccess() {
             </Button>
             <Button
               onClick={handleGrantAccess}
-              disabled={grantAccess.isPending || !selectedSupplierId}
+              disabled={grantAccessBatch.isPending || selectedSupplierIds.size === 0}
             >
-              {grantAccess.isPending ? "Concedendo..." : "Conceder Acesso"}
+              {grantAccessBatch.isPending
+                ? "Concedendo..."
+                : `Conceder Acesso${selectedSupplierIds.size > 0 ? ` (${selectedSupplierIds.size})` : ""}`}
             </Button>
           </DialogFooter>
         </DialogContent>
