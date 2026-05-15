@@ -11,6 +11,19 @@ import { EventForm } from "@/components/EventForm";
 
 type FilterType = "todos" | "ativos" | "concluidos";
 
+// Safely format a date field that may come as a Date object or a 'YYYY-MM-DD' string
+function formatDate(value: string | Date | null | undefined): string {
+  if (!value) return "";
+  // If already a Date object, use it directly
+  if (value instanceof Date) {
+    return value.toLocaleDateString('pt-BR');
+  }
+  // String: append noon time to avoid UTC offset shifting the day
+  const d = new Date(value + 'T12:00:00');
+  if (isNaN(d.getTime())) return "";
+  return d.toLocaleDateString('pt-BR');
+}
+
 function isEventPast(eventDate: string | Date): boolean {
   const today = new Date();
   today.setHours(0, 0, 0, 0);
@@ -168,14 +181,15 @@ export default function Events() {
       }
 
       // Date range filter
+      const toDate = (v: string | Date) => v instanceof Date ? v : new Date(v + 'T12:00:00');
       if (dateFrom) {
         const from = new Date(dateFrom + 'T00:00:00');
-        const evDate = new Date(event.eventDate + 'T12:00:00');
+        const evDate = toDate(event.eventDate);
         if (evDate < from) return false;
       }
       if (dateTo) {
         const to = new Date(dateTo + 'T23:59:59');
-        const evDate = new Date(event.eventDate + 'T12:00:00');
+        const evDate = toDate(event.eventDate);
         if (evDate > to) return false;
       }
 
@@ -344,7 +358,7 @@ export default function Events() {
                       )}
                       <CardDescription className="mt-1">
                         {event.location && `${event.location} • `}
-                        {new Date(event.eventDate + 'T12:00:00').toLocaleDateString('pt-BR')}
+                        {formatDate(event.eventDate)}
                       </CardDescription>
                     </div>
                     {getStatusBadge(effectiveStatus)}
@@ -426,14 +440,14 @@ export default function Events() {
                     <div>
                       <p className="text-muted-foreground">Prazo de Cadastro</p>
                       <p className="font-medium">
-                        {new Date(event.registrationDeadline + 'T12:00:00').toLocaleDateString('pt-BR')}
+                        {formatDate(event.registrationDeadline)}
                       </p>
                     </div>
                     {event.credentialReleaseDate && (
                       <div>
                         <p className="text-muted-foreground">Liberação de Credenciais</p>
                         <p className="font-medium">
-                          {new Date(event.credentialReleaseDate + 'T12:00:00').toLocaleDateString('pt-BR')}
+                          {formatDate(event.credentialReleaseDate)}
                         </p>
                       </div>
                     )}
@@ -564,7 +578,7 @@ export default function Events() {
                         {batchPreviewData.map((ev: any, i: number) => (
                           <tr key={i} className="border-t">
                             <td className="p-2 max-w-[200px] truncate">{ev.name}</td>
-                            <td className="p-2 whitespace-nowrap">{ev.eventDate ? new Date(ev.eventDate + 'T12:00:00').toLocaleDateString('pt-BR') : '-'}</td>
+                            <td className="p-2 whitespace-nowrap">{ev.eventDate ? formatDate(ev.eventDate) : '-'}</td>
                             <td className="p-2 max-w-[150px] truncate">{ev.location || '-'}</td>
                             <td className="p-2 max-w-[150px] truncate">{ev.confronto || '-'}</td>
                             <td className="p-2">{ev.wo || '-'}</td>
