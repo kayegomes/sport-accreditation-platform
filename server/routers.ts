@@ -557,6 +557,25 @@ export const appRouter = router({
         await logAction(ctx.user.id, ctx.user.name, 'DELETE', 'COLLABORATOR', input.id, {}, ctx.req);
         return { success: true };
       }),
+
+    uploadPhoto: fornecedorProcedure
+      .input(z.object({
+        collaboratorId: z.number().optional(), // optional: can upload before saving
+        base64: z.string(),                    // data:image/...;base64,...
+        mimeType: z.string().default('image/jpeg'),
+        fileName: z.string().optional(),
+      }))
+      .mutation(async ({ input, ctx }) => {
+        const { storagePut } = await import('./storage');
+        // Decode base64 (strip data URI prefix if present)
+        const base64Data = input.base64.replace(/^data:[^;]+;base64,/, '');
+        const buffer = Buffer.from(base64Data, 'base64');
+        const ext = input.mimeType.split('/')[1] || 'jpg';
+        const suffix = Math.random().toString(36).slice(2, 8);
+        const fileKey = `collaborator-photos/${ctx.user.id}-${Date.now()}-${suffix}.${ext}`;
+        const { url } = await storagePut(fileKey, buffer, input.mimeType);
+        return { url, key: fileKey };
+      }),
   }),
 
   // ==========================================================================

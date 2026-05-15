@@ -503,3 +503,12 @@
 - [x] Confronto como título principal (em cima, negrito grande, uppercase)
 - [x] Nome do Evento abaixo do confronto (texto menor, muted)
 - [x] Quando não há confronto, Nome do Evento permanece como título principal
+
+## Feature: Upload de Foto do Colaborador
+
+- [x] Criar procedure `collaborators.uploadPhoto` no backend (recebe base64, faz upload para S3, retorna URL)
+- [x] Substituir campo "URL da Foto" por componente de upload com preview em CollaboratorForm.tsx
+- [x] Preview da imagem atual ao editar colaborador (carrega foto existente do S3)
+- [x] Botão para remover foto
+- [x] Validação de tipo (apenas imagens) e tamanho máximo (5MB)
+- [x] Botão desabilitado durante upload para evitar duplo envio

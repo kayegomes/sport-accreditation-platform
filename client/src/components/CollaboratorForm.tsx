@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -76,6 +76,18 @@ export function CollaboratorForm({ open, onOpenChange, collaborator }: Collabora
   const isEditing = !!collaborator;
   const isAdmin = user?.role === 'admin' || user?.role === 'gestor';
 
+  // Photo upload state
+  const [photoPreview, setPhotoPreview] = useState<string | null>(null);
+  const [isUploadingPhoto, setIsUploadingPhoto] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const uploadPhotoMutation = trpc.collaborators.uploadPhoto.useMutation({
+    onError: (error) => {
+      toast.error(error.message || "Erro ao fazer upload da foto");
+      setIsUploadingPhoto(false);
+    },
+  });
+
   const form = useForm<CollaboratorFormValues>({
     resolver: zodResolver(isEditing ? editCollaboratorSchema : createCollaboratorSchema),
     defaultValues: collaborator ? {
@@ -102,6 +114,7 @@ export function CollaboratorForm({ open, onOpenChange, collaborator }: Collabora
   // Reset form when collaborator changes (edit mode: populate with existing data)
   useEffect(() => {
     if (collaborator) {
+      const existingPhoto = collaborator.photoUrl || collaborator.photo || "";
       form.reset({
         name: collaborator.name || "",
         cpf: collaborator.cpf || "",
@@ -110,8 +123,9 @@ export function CollaboratorForm({ open, onOpenChange, collaborator }: Collabora
         jobFunctionId: collaborator.defaultJobFunctionId || collaborator.jobFunctionId || undefined,
         vehicleInfo: collaborator.vehicleInfo || "",
         access: collaborator.access || "",
-        photo: collaborator.photoUrl || collaborator.photo || "",
+        photo: existingPhoto,
       });
+      setPhotoPreview(existingPhoto || null);
     } else {
       form.reset({
         supplierId: undefined,
@@ -123,8 +137,57 @@ export function CollaboratorForm({ open, onOpenChange, collaborator }: Collabora
         access: "",
         photo: "",
       });
+      setPhotoPreview(null);
     }
   }, [collaborator]);
+
+  const handlePhotoFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    // Validate file type
+    if (!file.type.startsWith("image/")) {
+      toast.error("Selecione um arquivo de imagem válido (JPG, PNG, etc.)");
+      return;
+    }
+
+    // Validate file size (max 5MB)
+    if (file.size > 5 * 1024 * 1024) {
+      toast.error("A imagem deve ter no máximo 5MB");
+      return;
+    }
+
+    setIsUploadingPhoto(true);
+
+    // Read file as base64
+    const reader = new FileReader();
+    reader.onload = async (ev) => {
+      const base64 = ev.target?.result as string;
+      setPhotoPreview(base64);
+
+      try {
+        const result = await uploadPhotoMutation.mutateAsync({
+          base64,
+          mimeType: file.type,
+          fileName: file.name,
+        });
+        form.setValue("photo", result.url);
+        toast.success("Foto enviada com sucesso!");
+      } catch {
+        // error handled by onError
+        setPhotoPreview(form.getValues("photo") || null);
+      } finally {
+        setIsUploadingPhoto(false);
+      }
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const handleRemovePhoto = () => {
+    setPhotoPreview(null);
+    form.setValue("photo", "");
+    if (fileInputRef.current) fileInputRef.current.value = "";
+  };
 
   const createMutation = trpc.collaborators.create.useMutation({
     onSuccess: () => {
@@ -133,6 +196,7 @@ export function CollaboratorForm({ open, onOpenChange, collaborator }: Collabora
       utils.dashboard.stats.invalidate();
       onOpenChange(false);
       form.reset();
+      setPhotoPreview(null);
     },
     onError: (error) => {
       toast.error(error.message || "Erro ao criar colaborador");
@@ -344,16 +408,61 @@ export function CollaboratorForm({ open, onOpenChange, collaborator }: Collabora
               )}
             />
 
+            {/* Photo upload — replaces URL field */}
             <FormField
               control={form.control}
               name="photo"
-              render={({ field }) => (
+              render={() => (
                 <FormItem>
-                  <FormLabel>URL da Foto</FormLabel>
-                  <FormControl>
-                    <Input placeholder="https://..." {...field} />
-                  </FormControl>
-                  <FormDescription>URL pública da foto do colaborador</FormDescription>
+                  <FormLabel>Foto do Colaborador</FormLabel>
+                  <div className="flex items-start gap-4">
+                    {/* Preview */}
+                    <div className="shrink-0">
+                      {photoPreview ? (
+                        <img
+                          src={photoPreview}
+                          alt="Preview da foto"
+                          className="w-20 h-20 rounded-full object-cover border border-border"
+                        />
+                      ) : (
+                        <div className="w-20 h-20 rounded-full bg-muted flex items-center justify-center border border-border text-muted-foreground text-xs text-center leading-tight px-1">
+                          Sem foto
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Actions */}
+                    <div className="flex flex-col gap-2 justify-center pt-1">
+                      <input
+                        ref={fileInputRef}
+                        type="file"
+                        accept="image/*"
+                        className="hidden"
+                        onChange={handlePhotoFileChange}
+                      />
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        disabled={isUploadingPhoto}
+                        onClick={() => fileInputRef.current?.click()}
+                      >
+                        {isUploadingPhoto ? "Enviando..." : photoPreview ? "Trocar foto" : "Selecionar foto"}
+                      </Button>
+                      {photoPreview && (
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="sm"
+                          className="text-destructive hover:text-destructive"
+                          onClick={handleRemovePhoto}
+                        >
+                          Remover foto
+                        </Button>
+                      )}
+                      <p className="text-xs text-muted-foreground">JPG, PNG, WebP — máx. 5MB</p>
+                    </div>
+                  </div>
                   <FormMessage />
                 </FormItem>
               )}
@@ -369,7 +478,7 @@ export function CollaboratorForm({ open, onOpenChange, collaborator }: Collabora
               </Button>
               <Button
                 type="submit"
-                disabled={createMutation.isPending || updateMutation.isPending}
+                disabled={createMutation.isPending || updateMutation.isPending || isUploadingPhoto}
               >
                 {createMutation.isPending || updateMutation.isPending
                   ? "Salvando..."
