@@ -497,3 +497,9 @@
 - [x] Registrar `startCronJobs()` no servidor principal após server.listen
 - [x] Email HTML com cabeçalho vermelho, tabela de detalhes do evento e destaque no prazo
 - [x] Registrar envio no banco de dados (tabela notifications) para auditoria
+
+## Bug Fix: Layout do Card de Evento
+
+- [x] Confronto como título principal (em cima, negrito grande, uppercase)
+- [x] Nome do Evento abaixo do confronto (texto menor, muted)
+- [x] Quando não há confronto, Nome do Evento permanece como título principal

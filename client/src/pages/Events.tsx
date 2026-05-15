@@ -352,9 +352,13 @@ export default function Events() {
                 <CardHeader>
                   <div className="flex justify-between items-start">
                     <div>
-                      <CardTitle>{event.name}</CardTitle>
-                      {(event as any).confronto && (
-                        <p className="text-sm font-medium text-foreground/80 mt-0.5">{(event as any).confronto}</p>
+                      {(event as any).confronto ? (
+                        <>
+                          <CardTitle className="text-base font-bold uppercase tracking-wide">{(event as any).confronto}</CardTitle>
+                          <p className="text-sm text-muted-foreground mt-0.5 font-medium">{event.name}</p>
+                        </>
+                      ) : (
+                        <CardTitle>{event.name}</CardTitle>
                       )}
                       <CardDescription className="mt-1">
                         {event.location && `${event.location} • `}
