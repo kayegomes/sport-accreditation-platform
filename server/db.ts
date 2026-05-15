@@ -1082,3 +1082,44 @@ export async function getSupplierAccreditationStatus(eventId: number) {
 
   return results;
 }
+
+// ============================================================================
+// CRON JOB HELPERS
+// ============================================================================
+
+/**
+ * Returns active events whose registrationDeadline is exactly tomorrow (D-4 alert).
+ * Uses SQL DATE comparison to avoid timezone issues.
+ */
+export async function getEventsWithDeadlineTomorrow() {
+  const db = await getDb();
+  if (!db) return [];
+  // DATE(NOW()) + INTERVAL 1 DAY gives tomorrow's date in the DB server timezone
+  return await db.select()
+    .from(events)
+    .where(and(
+      eq(events.active, true),
+      sql`DATE(${events.registrationDeadline}) = DATE(DATE_ADD(NOW(), INTERVAL 1 DAY))`
+    ));
+}
+
+/**
+ * Returns active suppliers linked to a given event (via event_suppliers).
+ * Used by cron jobs to send targeted notifications.
+ */
+export async function getSuppliersForEvent(eventId: number) {
+  const db = await getDb();
+  if (!db) return [];
+  return await db.select({
+    id: suppliers.id,
+    name: suppliers.name,
+    contactName: suppliers.contactName,
+    contactEmail: suppliers.contactEmail,
+  })
+    .from(eventSuppliers)
+    .innerJoin(suppliers, eq(eventSuppliers.supplierId, suppliers.id))
+    .where(and(
+      eq(eventSuppliers.eventId, eventId),
+      eq(eventSuppliers.active, true),
+    ));
+}

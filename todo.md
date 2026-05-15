@@ -481,3 +481,19 @@
 - [x] Filtros aplicados em tempo real (client-side, sem nova requisição)
 - [x] Exibir contagem de eventos encontrados com os filtros ativos
 - [x] Botão para limpar todos os filtros (aparece apenas quando algum filtro está ativo)
+
+## Bug Fix: Templates Excel Desatualizados
+
+- [x] Adicionar timestamp no nome dos templates (colaboradores, eventos, veículos) para evitar cache S3
+- [x] Colunas do template de colaboradores: Nome Completo, CPF, Email, Telefone, Função, Acesso, Fornecedor, Informações do Veículo
+- [x] Colunas do template de eventos: Nome do Evento, Data do Evento, Local, Confronto, WO, Federação, Tipo de Evento, Prazo de Cadastro, Liberação de Credenciais, Observações
+
+## Feature: Alerta Automático por Email D-4
+
+- [x] Criar função `getEventsWithDeadlineTomorrow` no db.ts (compara DATE com DATE_ADD(NOW(), INTERVAL 1 DAY))
+- [x] Criar função `getSuppliersForEvent` no db.ts (fornecedores vinculados ao evento via event_suppliers)
+- [x] Atualizar `sendD4Notification` para usar fornecedores vinculados ao evento (fallback para todos)
+- [x] Criar arquivo `server/cronJobs.ts` com job diário às 08h (America/Sao_Paulo) usando node-cron
+- [x] Registrar `startCronJobs()` no servidor principal após server.listen
+- [x] Email HTML com cabeçalho vermelho, tabela de detalhes do evento e destaque no prazo
+- [x] Registrar envio no banco de dados (tabela notifications) para auditoria

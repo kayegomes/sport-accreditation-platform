@@ -401,7 +401,8 @@ export async function generateCollaboratorsTemplate(): Promise<{ url: string; fi
   instrSheet.addRow(['Os dados começam a ser lidos a partir da linha 2. Linhas vazias são ignoradas automaticamente.']);
 
   const buffer = await workbook.xlsx.writeBuffer();
-  const fileName = `template_colaboradores.xlsx`;
+  const ts = Date.now();
+  const fileName = `template_colaboradores_${ts}.xlsx`;
   const fileKey = `templates/${fileName}`;
   const { url } = await storagePut(fileKey, buffer as any, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
 
@@ -467,7 +468,8 @@ export async function generateVehiclesTemplate(): Promise<{ url: string; fileKey
   instrSheet.addRow(['ATENÇÃO: Não altere o cabeçalho da planilha. A linha 2 é apenas um exemplo e será ignorada.']);
 
   const buffer = await workbook.xlsx.writeBuffer();
-  const fileName = `template_veiculos.xlsx`;
+  const tsV = Date.now();
+  const fileName = `template_veiculos_${tsV}.xlsx`;
   const fileKey = `templates/${fileName}`;
   const { url } = await storagePut(fileKey, buffer as any, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
 
@@ -773,7 +775,8 @@ export async function generateEventsTemplate(): Promise<{ url: string; fileKey: 
   instrSheet.addRow(['Datas devem estar no formato DD/MM/AAAA. Datas inválidas causarão erro na linha correspondente.']);
 
   const buffer = await workbook.xlsx.writeBuffer();
-  const fileName = `template_eventos.xlsx`;
+  const tsE = Date.now();
+  const fileName = `template_eventos_${tsE}.xlsx`;
   const fileKey = `templates/${fileName}`;
   const { url } = await storagePut(fileKey, buffer as any, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
 
