@@ -4,7 +4,8 @@ import { trpc } from "@/lib/trpc";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Plus, Edit, Trash2, RotateCcw, Upload, FileSpreadsheet, Download, CheckCircle, AlertTriangle, Calendar } from "lucide-react";
+import { Plus, Edit, Trash2, RotateCcw, Upload, FileSpreadsheet, Download, CheckCircle, AlertTriangle, Calendar, Search, X } from "lucide-react";
+import { Input } from "@/components/ui/input";
 import { toast } from "sonner";
 import { EventForm } from "@/components/EventForm";
 
@@ -24,6 +25,9 @@ export default function Events() {
   const [selectedEvent, setSelectedEvent] = useState<any | null>(null);
   const [formOpen, setFormOpen] = useState(false);
   const [filter, setFilter] = useState<FilterType>("todos");
+  const [searchQuery, setSearchQuery] = useState("");
+  const [dateFrom, setDateFrom] = useState("");
+  const [dateTo, setDateTo] = useState("");
   const utils = trpc.useUtils();
 
   // Batch import state
@@ -148,12 +152,36 @@ export default function Events() {
   const filteredEvents = useMemo(() => {
     if (!events) return [];
     return events.filter((event) => {
+      // Status filter
       const effectiveStatus = getEffectiveStatus(event);
-      if (filter === "ativos") return effectiveStatus !== "concluido";
-      if (filter === "concluidos") return effectiveStatus === "concluido";
+      if (filter === "ativos" && effectiveStatus === "concluido") return false;
+      if (filter === "concluidos" && effectiveStatus !== "concluido") return false;
+
+      // Text search: name, location, confronto
+      if (searchQuery.trim()) {
+        const q = searchQuery.toLowerCase().trim();
+        const matchName = event.name?.toLowerCase().includes(q);
+        const matchLocation = event.location?.toLowerCase().includes(q);
+        const matchConfronto = (event as any).confronto?.toLowerCase().includes(q);
+        const matchWo = event.wo?.toLowerCase().includes(q);
+        if (!matchName && !matchLocation && !matchConfronto && !matchWo) return false;
+      }
+
+      // Date range filter
+      if (dateFrom) {
+        const from = new Date(dateFrom + 'T00:00:00');
+        const evDate = new Date(event.eventDate + 'T12:00:00');
+        if (evDate < from) return false;
+      }
+      if (dateTo) {
+        const to = new Date(dateTo + 'T23:59:59');
+        const evDate = new Date(event.eventDate + 'T12:00:00');
+        if (evDate > to) return false;
+      }
+
       return true;
     });
-  }, [events, filter]);
+  }, [events, filter, searchQuery, dateFrom, dateTo]);
 
   const counts = useMemo(() => {
     if (!events) return { todos: 0, ativos: 0, concluidos: 0 };
@@ -217,20 +245,87 @@ export default function Events() {
         )}
       </div>
 
-      {/* Filter tabs */}
-      <div className="flex gap-2">
-        {(["todos", "ativos", "concluidos"] as FilterType[]).map((f) => (
-          <Button
-            key={f}
-            variant={filter === f ? "default" : "outline"}
-            size="sm"
-            onClick={() => setFilter(f)}
-          >
-            {f === "todos" && `Todos (${counts.todos})`}
-            {f === "ativos" && `Ativos (${counts.ativos})`}
-            {f === "concluidos" && `Concluídos (${counts.concluidos})`}
-          </Button>
-        ))}
+      {/* Filter tabs + search + date range */}
+      <div className="space-y-3">
+        {/* Status tabs */}
+        <div className="flex gap-2">
+          {(["todos", "ativos", "concluidos"] as FilterType[]).map((f) => (
+            <Button
+              key={f}
+              variant={filter === f ? "default" : "outline"}
+              size="sm"
+              onClick={() => setFilter(f)}
+            >
+              {f === "todos" && `Todos (${counts.todos})`}
+              {f === "ativos" && `Ativos (${counts.ativos})`}
+              {f === "concluidos" && `Concluídos (${counts.concluidos})`}
+            </Button>
+          ))}
+        </div>
+
+        {/* Search + date range */}
+        <div className="flex flex-wrap gap-3 items-center">
+          {/* Text search */}
+          <div className="relative flex-1 min-w-[220px]">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none" />
+            <Input
+              placeholder="Buscar por nome, local, confronto ou WO..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="pl-9 pr-9"
+            />
+            {searchQuery && (
+              <button
+                onClick={() => setSearchQuery("")}
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            )}
+          </div>
+
+          {/* Date from */}
+          <div className="flex items-center gap-2">
+            <label className="text-sm text-muted-foreground whitespace-nowrap">De:</label>
+            <Input
+              type="date"
+              value={dateFrom}
+              onChange={(e) => setDateFrom(e.target.value)}
+              className="w-[150px]"
+            />
+          </div>
+
+          {/* Date to */}
+          <div className="flex items-center gap-2">
+            <label className="text-sm text-muted-foreground whitespace-nowrap">Até:</label>
+            <Input
+              type="date"
+              value={dateTo}
+              onChange={(e) => setDateTo(e.target.value)}
+              className="w-[150px]"
+            />
+          </div>
+
+          {/* Clear filters button — only when any filter is active */}
+          {(searchQuery || dateFrom || dateTo) && (
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => { setSearchQuery(""); setDateFrom(""); setDateTo(""); }}
+              className="text-muted-foreground"
+            >
+              <X className="mr-1 h-3 w-3" />
+              Limpar filtros
+            </Button>
+          )}
+
+          {/* Result count when filters active */}
+          {(searchQuery || dateFrom || dateTo) && (
+            <span className="text-sm text-muted-foreground">
+              {filteredEvents.length} evento{filteredEvents.length !== 1 ? "s" : ""} encontrado{filteredEvents.length !== 1 ? "s" : ""}
+            </span>
+          )}
+        </div>
       </div>
 
       <div className="grid gap-4">

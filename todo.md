@@ -473,3 +473,11 @@
 - [x] Corrigir layout do card: confronto abaixo do nome (text-foreground/80), local e data na CardDescription
 - [x] Corrigir bug de data: adicionar 'T12:00:00' para evitar problema de fuso horário UTC-3
 - [x] Corrigir campos: exibir Prazo de Cadastro (D-4) e Liberação de Credenciais (D-3) separadamente no card
+
+## Feature: Filtro de Período e Barra de Pesquisa na Aba Eventos
+
+- [x] Adicionar barra de pesquisa por nome, local, confronto ou WO
+- [x] Adicionar filtro de data inicial e data final (período do evento)
+- [x] Filtros aplicados em tempo real (client-side, sem nova requisição)
+- [x] Exibir contagem de eventos encontrados com os filtros ativos
+- [x] Botão para limpar todos os filtros (aparece apenas quando algum filtro está ativo)
