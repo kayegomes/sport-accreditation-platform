@@ -20,10 +20,10 @@ const adminProcedure = protectedProcedure.use(({ ctx, next }) => {
   return next({ ctx });
 });
 
-// Gestor: acesso a Usuários, Eventos e Fornecedores (sem aprovação de credenciamentos)
-const gestorOrAdminProcedure = protectedProcedure.use(({ ctx, next }) => {
-  if (ctx.user.role !== 'admin' && ctx.user.role !== 'gestor') {
-    throw new TRPCError({ code: 'FORBIDDEN', message: 'Acesso restrito a gestores e administradores' });
+// Tecnologia: acesso a Usuários, Eventos e Fornecedores (sem aprovação de credenciamentos)
+const tecnologiaOrAdminProcedure = protectedProcedure.use(({ ctx, next }) => {
+  if (ctx.user.role !== 'admin' && ctx.user.role !== 'tecnologia') {
+    throw new TRPCError({ code: 'FORBIDDEN', message: 'Acesso restrito a tecnologia e administradores' });
   }
   return next({ ctx });
 });
@@ -102,7 +102,7 @@ export const appRouter = router({
         name: z.string().min(1),
         email: z.string().email(),
         password: z.string().min(8),
-        role: z.enum(['admin', 'gestor', 'fornecedor', 'consulta']).default('fornecedor'),
+        role: z.enum(['admin', 'tecnologia', 'fornecedor', 'consulta']).default('fornecedor'),
         supplierId: z.number().nullable().optional(),
         mustChangePassword: z.boolean().default(true),
         sendWelcomeEmail: z.boolean().default(true),
@@ -159,7 +159,7 @@ export const appRouter = router({
         return await db.getSupplierById(input.id);
       }),
     
-    create: gestorOrAdminProcedure
+    create: tecnologiaOrAdminProcedure
       .input(z.object({
         name: z.string().min(1),
         cnpj: z.string().optional(),
@@ -178,7 +178,7 @@ export const appRouter = router({
         return { success: true, id: Number(result[0].insertId) };
       }),
     
-    update: gestorOrAdminProcedure
+    update: tecnologiaOrAdminProcedure
       .input(z.object({
         id: z.number(),
         name: z.string().min(1).optional(),
@@ -197,7 +197,7 @@ export const appRouter = router({
         return { success: true };
       }),
     
-    delete: gestorOrAdminProcedure
+    delete: tecnologiaOrAdminProcedure
       .input(z.object({ id: z.number() }))
       .mutation(async ({ input, ctx }) => {
         await db.deleteSupplier(input.id);
@@ -312,7 +312,7 @@ export const appRouter = router({
         return await db.searchEvents(input);
       }),
     
-    create: gestorOrAdminProcedure
+    create: tecnologiaOrAdminProcedure
       .input(z.object({
         name: z.string().min(1),
         wo: z.string().optional(),
@@ -342,7 +342,7 @@ export const appRouter = router({
         return { success: true, id: Number(result[0].insertId) };
       }),
     
-    update: gestorOrAdminProcedure
+    update: tecnologiaOrAdminProcedure
       .input(z.object({
         id: z.number(),
         name: z.string().min(1).optional(),
@@ -380,7 +380,7 @@ export const appRouter = router({
         return await db.getEventFunctionLimits(input.eventId);
       }),
     
-    setFunctionLimit: gestorOrAdminProcedure
+    setFunctionLimit: tecnologiaOrAdminProcedure
       .input(z.object({
         eventId: z.number(),
         jobFunctionId: z.number(),
@@ -394,7 +394,7 @@ export const appRouter = router({
         return { success: true, id: Number(result[0].insertId) };
       }),
     
-    delete: gestorOrAdminProcedure
+    delete: tecnologiaOrAdminProcedure
       .input(z.object({ id: z.number() }))
       .mutation(async ({ input, ctx }) => {
         await db.deleteEvent(input.id);
@@ -407,7 +407,7 @@ export const appRouter = router({
      * Shows which suppliers have already submitted accreditations (filled)
      * and which are still pending.
      */
-    supplierStatus: gestorOrAdminProcedure
+    supplierStatus: tecnologiaOrAdminProcedure
       .input(z.object({ eventId: z.number() }))
       .query(async ({ input }) => {
         return await db.getSupplierAccreditationStatus(input.eventId);
@@ -420,8 +420,8 @@ export const appRouter = router({
   
   collaborators: router({
     list: protectedProcedure.query(async ({ ctx }) => {
-      // Admin and gestor see all, fornecedor sees only their own
-      if (ctx.user.role === 'admin' || ctx.user.role === 'consulta' || ctx.user.role === 'gestor') {
+      // Admin and tecnologia see all, fornecedor sees only their own
+      if (ctx.user.role === 'admin' || ctx.user.role === 'consulta' || ctx.user.role === 'tecnologia') {
         return await db.getAllCollaborators();
       } else if (ctx.user.supplierId) {
         return await db.getCollaboratorsBySupplier(ctx.user.supplierId);
@@ -479,7 +479,7 @@ export const appRouter = router({
       }))
       .mutation(async ({ input, ctx }) => {
         // Fornecedor can only create for their own supplier
-        // Admin/gestor can pass supplierId explicitly
+        // Admin/tecnologia can pass supplierId explicitly
         let supplierId = input.supplierId;
         if (ctx.user.role === 'fornecedor') {
           if (!ctx.user.supplierId) {
@@ -831,14 +831,14 @@ export const appRouter = router({
   // USER MANAGEMENT (admin only)
   // ============================================================================
   users: router({
-    list: gestorOrAdminProcedure.query(async () => {
+    list: tecnologiaOrAdminProcedure.query(async () => {
       return await db.getAllUsersWithSupplier();
     }),
 
     update: adminProcedure
       .input(z.object({
         userId: z.number(),
-        role: z.enum(['admin', 'gestor', 'fornecedor', 'consulta']).optional(),
+        role: z.enum(['admin', 'tecnologia', 'fornecedor', 'consulta']).optional(),
         supplierId: z.number().nullable().optional(),
         active: z.boolean().optional(),
       }))

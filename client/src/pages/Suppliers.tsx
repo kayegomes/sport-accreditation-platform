@@ -41,7 +41,7 @@ export default function Suppliers() {
 
   const { data: suppliers, isLoading, refetch } = trpc.suppliers.list.useQuery(
     undefined,
-    { enabled: !authLoading && (user?.role === "admin" || user?.role === "gestor") }
+    { enabled: !authLoading && (user?.role === "admin" || user?.role === "tecnologia") }
   );
 
   const createMutation = trpc.suppliers.create.useMutation({
@@ -152,11 +152,11 @@ export default function Suppliers() {
     );
   }
 
-  if (user?.role !== "admin" && user?.role !== "gestor") {
+  if (user?.role !== "admin" && user?.role !== "tecnologia") {
     return (
       <DashboardLayout>
         <div className="flex items-center justify-center h-64">
-          <p className="text-destructive">Acesso negado. Apenas administradores e gestores podem acessar esta página.</p>
+          <p className="text-destructive">Acesso negado. Apenas administradores e tecnologiaes podem acessar esta página.</p>
         </div>
       </DashboardLayout>
     );

@@ -125,7 +125,7 @@ const FIELD_LABELS: Record<string, string> = {
 
 const ROLE_LABELS: Record<string, string> = {
   admin: "Administrador",
-  gestor: "Gestor",
+  tecnologia: "Tecnologia",
   fornecedor: "Fornecedor",
   consulta: "Consulta",
 };

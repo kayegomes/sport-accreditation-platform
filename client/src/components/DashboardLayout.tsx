@@ -27,19 +27,19 @@ import { useLocation } from "wouter";
 import { DashboardLayoutSkeleton } from './DashboardLayoutSkeleton';
 
 const menuItems = [
-  { icon: LayoutDashboard, label: "Dashboard", path: "/", roles: ['admin', 'gestor', 'fornecedor', 'consulta'] },
-  { icon: Calendar, label: "Eventos", path: "/eventos", roles: ['admin', 'gestor', 'fornecedor', 'consulta'] },
-  { icon: Users, label: "Colaboradores", path: "/colaboradores", roles: ['admin', 'gestor', 'fornecedor', 'consulta'] },
-  { icon: UserCheck, label: "Credenciamentos", path: "/credenciamentos", roles: ['admin', 'gestor', 'fornecedor', 'consulta'] },
-  { icon: Car, label: "Veículos", path: "/veiculos", roles: ['admin', 'gestor', 'fornecedor', 'consulta'] },
-  { icon: UserCog, label: "Usuários", path: "/usuarios", roles: ['admin', 'gestor'] },
-  { icon: Shield, label: "Acesso a Eventos", path: "/acesso-eventos", roles: ['admin', 'gestor'] },
-  { icon: Building2, label: "Fornecedores", path: "/fornecedores", roles: ['admin', 'gestor'] },
+  { icon: LayoutDashboard, label: "Dashboard", path: "/", roles: ['admin', 'tecnologia', 'fornecedor', 'consulta'] },
+  { icon: Calendar, label: "Eventos", path: "/eventos", roles: ['admin', 'tecnologia', 'fornecedor', 'consulta'] },
+  { icon: Users, label: "Colaboradores", path: "/colaboradores", roles: ['admin', 'tecnologia', 'fornecedor', 'consulta'] },
+  { icon: UserCheck, label: "Credenciamentos", path: "/credenciamentos", roles: ['admin', 'tecnologia', 'fornecedor', 'consulta'] },
+  { icon: Car, label: "Veículos", path: "/veiculos", roles: ['admin', 'tecnologia', 'fornecedor', 'consulta'] },
+  { icon: UserCog, label: "Usuários", path: "/usuarios", roles: ['admin', 'tecnologia'] },
+  { icon: Shield, label: "Acesso a Eventos", path: "/acesso-eventos", roles: ['admin', 'tecnologia'] },
+  { icon: Building2, label: "Fornecedores", path: "/fornecedores", roles: ['admin', 'tecnologia'] },
   { icon: Briefcase, label: "Funções", path: "/funcoes", roles: ['admin'] },
-  { icon: ClipboardList, label: "Status por Fornecedor", path: "/status-fornecedores", roles: ['admin', 'gestor'] },
+  { icon: ClipboardList, label: "Status por Fornecedor", path: "/status-fornecedores", roles: ['admin', 'tecnologia'] },
   { icon: FileText, label: "Logs de Auditoria", path: "/logs", roles: ['admin'] },
-  { icon: BarChart3, label: "Relatórios", path: "/relatorios", roles: ['admin', 'gestor', 'consulta'] },
-  { icon: Search, label: "Consulta Pública", path: "/consulta", external: true, roles: ['admin', 'gestor', 'fornecedor', 'consulta'] },
+  { icon: BarChart3, label: "Relatórios", path: "/relatorios", roles: ['admin', 'tecnologia', 'consulta'] },
+  { icon: Search, label: "Consulta Pública", path: "/consulta", external: true, roles: ['admin', 'tecnologia', 'fornecedor', 'consulta'] },
 ];
 
 const SIDEBAR_WIDTH_KEY = "sidebar-width";

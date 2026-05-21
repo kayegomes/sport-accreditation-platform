@@ -138,7 +138,7 @@ export async function getAllUsers() {
   return await db.select().from(users).orderBy(desc(users.createdAt));
 }
 
-export async function updateUserRole(userId: number, role: 'admin' | 'gestor' | 'fornecedor' | 'consulta') {
+export async function updateUserRole(userId: number, role: 'admin' | 'tecnologia' | 'fornecedor' | 'consulta') {
   const db = await getDb();
   if (!db) return;
   await db.update(users).set({ role }).where(eq(users.id, userId));
@@ -796,8 +796,8 @@ export async function getAccessibleEvents(userId: number, includePast: boolean =
     userSupplierId = user.supplierId;
   }
   
-  // Admin sees all events (including past)
-  if (userRole === 'admin') {
+  // Admin and tecnologia see all events
+  if (userRole === 'admin' || userRole === 'tecnologia') {
     return await db.select()
       .from(events)
       .where(eq(events.active, true))
@@ -997,7 +997,7 @@ export async function getAllUsersWithSupplier() {
 
 export async function updateUserProfile(
   userId: number,
-  data: { role?: 'admin' | 'gestor' | 'fornecedor' | 'consulta'; supplierId?: number | null; active?: boolean; passwordHash?: string; mustChangePassword?: boolean; lastSignedIn?: Date }
+  data: { role?: 'admin' | 'tecnologia' | 'fornecedor' | 'consulta'; supplierId?: number | null; active?: boolean; passwordHash?: string; mustChangePassword?: boolean; lastSignedIn?: Date }
 ) {
   const db = await getDb();
   if (!db) throw new Error("Database not available");

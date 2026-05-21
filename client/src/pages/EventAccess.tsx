@@ -133,7 +133,7 @@ export default function EventAccess() {
     );
   }
 
-  if (user?.role !== "admin" && user?.role !== "gestor") {
+  if (user?.role !== "admin" && user?.role !== "tecnologia") {
     return (
       <div className="flex items-center justify-center min-h-screen">
         <Card className="w-full max-w-md">
@@ -143,7 +143,7 @@ export default function EventAccess() {
               Acesso Restrito
             </CardTitle>
             <CardDescription>
-              Apenas administradores e gestores podem acessar esta página.
+              Apenas administradores e tecnologiaes podem acessar esta página.
             </CardDescription>
           </CardHeader>
         </Card>

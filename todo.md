@@ -530,3 +530,15 @@
 - [x] Corrigir a exibição no frontend para não sofrer offset de fuso horário
 - [x] Verificar se o bug afeta também o formulário de edição (EventForm.tsx)
 - [x] Verificar se o bug afeta Prazo de Cadastro e Liberação de Credenciais
+
+## Bug Fix: Perfil Gestor → Tecnologia
+
+- [x] Renomear role 'gestor' para 'tecnologia' no schema do banco (enum MySQL)
+- [x] Migrar o banco de dados com o novo enum
+- [x] Atualizar todos os arquivos do servidor (routers.ts, db.ts, supplierAccessControl.ts, vehiclesRouter.ts, eventSupplierRouter.ts)
+- [x] Corrigir getAccessibleEvents para incluir 'tecnologia' como role com acesso total a eventos
+- [x] Corrigir Home.tsx para exibir o label correto para cada role
+- [x] Atualizar todos os arquivos do frontend (DashboardLayout, Users, AuditLogs, Events, Collaborators, etc.)
+- [x] Atualizar arquivos de teste para usar 'tecnologia' em vez de 'gestor'
+- [x] Executar pnpm db:push para aplicar a migração
+- [x] Executar testes para confirmar 0 falhas

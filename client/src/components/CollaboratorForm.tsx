@@ -74,7 +74,7 @@ export function CollaboratorForm({ open, onOpenChange, collaborator }: Collabora
   const { data: jobFunctions } = trpc.jobFunctions.list.useQuery();
   const { data: suppliers } = trpc.suppliers.list.useQuery();
   const isEditing = !!collaborator;
-  const isAdmin = user?.role === 'admin' || user?.role === 'gestor';
+  const isAdmin = user?.role === 'admin' || user?.role === 'tecnologia';
 
   // Photo upload state
   const [photoPreview, setPhotoPreview] = useState<string | null>(null);
@@ -248,7 +248,7 @@ export function CollaboratorForm({ open, onOpenChange, collaborator }: Collabora
         <Form {...form}>
           <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
 
-            {/* Seletor de fornecedor: visível apenas para admin/gestor no modo criação */}
+            {/* Seletor de fornecedor: visível apenas para admin/tecnologia no modo criação */}
             {isAdmin && !isEditing && (
               <FormField
                 control={form.control}

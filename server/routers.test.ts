@@ -290,7 +290,7 @@ describe("Collaborators", () => {
     const ts = Date.now();
     const result = await caller.collaborators.create({
       name: "João Silva",
-      cpf: `${ts}`.slice(0, 11).padStart(11, '0'),
+      cpf: `${ts}`.slice(-11).padStart(11, '0'),
       email: `joao${ts}@example.com`,
       phone: "11999999999",
     });
@@ -303,8 +303,8 @@ describe("Collaborators", () => {
     const ctx = createFornecedorContext();
     const caller = appRouter.createCaller(ctx);
 
-    const ts2 = Date.now() + 1;
-    const uniqueCpf = `${ts2}`.slice(0, 11).padStart(11, '0');
+    const ts2 = Date.now() + 100000;
+    const uniqueCpf = `${ts2}`.slice(-11).padStart(11, '0');
 
     // First creation should succeed
     await caller.collaborators.create({

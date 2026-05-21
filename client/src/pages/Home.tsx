@@ -94,7 +94,7 @@ export default function Home() {
               Sistema completo para gestão de credenciamento de colaboradores em eventos esportivos.
             </p>
             <div className="space-y-1">
-              <p className="text-sm"><strong>Perfil:</strong> {user?.role === 'admin' ? 'Administrador' : user?.role === 'fornecedor' ? 'Fornecedor' : 'Consulta'}</p>
+              <p className="text-sm"><strong>Perfil:</strong> {user?.role === 'admin' ? 'Administrador' : user?.role === 'tecnologia' ? 'Tecnologia' : user?.role === 'fornecedor' ? 'Fornecedor' : 'Consulta'}</p>
               <p className="text-sm"><strong>Email:</strong> {user?.email}</p>
             </div>
           </CardContent>
