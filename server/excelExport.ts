@@ -838,12 +838,14 @@ export async function parseEventsExcel(buffer: ArrayBuffer): Promise<{
     // Skip header row (row 1) only — example row (row 2) can be overwritten with real data
     if (rowNumber <= 1) return;
 
+    // Column order matches the template:
+    // 1=Nome, 2=Data, 3=Local, 4=Confronto, 5=Prazo Cadastro, 6=Liberação, 7=WO, 8=Federação, 9=Tipo, 10=Observações
     const name = row.getCell(1).value?.toString().trim();
     const eventDateRaw = row.getCell(2).value;
-    const registrationDeadlineRaw = row.getCell(3).value;
-    const credentialReleaseDateRaw = row.getCell(4).value;
-    const location = row.getCell(5).value?.toString().trim() || undefined;
-    const confronto = row.getCell(6).value?.toString().trim() || undefined;
+    const location = row.getCell(3).value?.toString().trim() || undefined;
+    const confronto = row.getCell(4).value?.toString().trim() || undefined;
+    const registrationDeadlineRaw = row.getCell(5).value;
+    const credentialReleaseDateRaw = row.getCell(6).value;
     const wo = row.getCell(7).value?.toString().trim() || undefined;
     const federation = row.getCell(8).value?.toString().trim() || undefined;
     const eventType = row.getCell(9).value?.toString().trim() || undefined;
