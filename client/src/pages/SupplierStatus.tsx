@@ -83,7 +83,7 @@ export default function SupplierStatus() {
                 <SelectContent>
                   {events?.map((event) => (
                     <SelectItem key={event.id} value={event.id.toString()}>
-                      {event.name}
+                      {event.confronto || event.name}
                       {event.eventDate
                         ? ` — ${formatDate(event.eventDate)}`
                         : ""}
