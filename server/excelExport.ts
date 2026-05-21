@@ -736,7 +736,7 @@ export async function generateEventsTemplate(): Promise<{ url: string; fileKey: 
 
   // Example row (row 2) — user can overwrite this row with real data
   worksheet.addRow({
-    name: 'Copa do Brasil - Atlético-MG x São Paulo',
+    name: 'Copa do Brasil',
     eventDate: '09/06/2026',
     location: 'Arena MRV - Belo Horizonte/MG',
     confronto: 'Atlético-MG x São Paulo',
@@ -771,7 +771,8 @@ export async function generateEventsTemplate(): Promise<{ url: string; fileKey: 
   instrSheet.addRow(['  - Tipo de Evento: Modalidade esportiva (ex: Futebol, Vôlei)']);
   instrSheet.addRow(['  - Observações: Informações adicionais']);
   instrSheet.addRow(['']);
-  instrSheet.addRow(['ATENÇÃO: Não altere o cabeçalho da planilha. A linha 2 é apenas um exemplo e será ignorada na importação.']);
+  instrSheet.addRow(['ATENÇÃO: Não altere o cabeçalho (linha 1). A linha 2 é um exemplo — você pode sobrescrevê-la com dados reais.']);
+  instrSheet.addRow(['Os dados começam a ser lidos a partir da linha 2. Linhas vazias são ignoradas automaticamente.']);
   instrSheet.addRow(['Datas devem estar no formato DD/MM/AAAA. Datas inválidas causarão erro na linha correspondente.']);
 
   const buffer = await workbook.xlsx.writeBuffer();
@@ -834,8 +835,8 @@ export async function parseEventsExcel(buffer: ArrayBuffer): Promise<{
   }
 
   worksheet.eachRow((row, rowNumber) => {
-    // Skip header row (row 1) and example row (row 2)
-    if (rowNumber <= 2) return;
+    // Skip header row (row 1) only — example row (row 2) can be overwritten with real data
+    if (rowNumber <= 1) return;
 
     const name = row.getCell(1).value?.toString().trim();
     const eventDateRaw = row.getCell(2).value;
