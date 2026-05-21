@@ -465,7 +465,8 @@ export async function generateVehiclesTemplate(): Promise<{ url: string; fileKey
   instrSheet.addRow(['  - CPF do Motorista: CPF do motorista (apenas números)']);
   instrSheet.addRow(['  - Observações: Informações adicionais']);
   instrSheet.addRow(['']);
-  instrSheet.addRow(['ATENÇÃO: Não altere o cabeçalho da planilha. A linha 2 é apenas um exemplo e será ignorada.']);
+  instrSheet.addRow(['ATENÇÃO: Não altere o cabeçalho (linha 1). A linha 2 é um exemplo — você pode sobrescrevê-la com dados reais.']);
+  instrSheet.addRow(['Os dados começam a ser lidos a partir da linha 2. Linhas vazias são ignoradas automaticamente.']);
 
   const buffer = await workbook.xlsx.writeBuffer();
   const tsV = Date.now();
@@ -555,10 +556,10 @@ export async function parseVehiclesExcel(buffer: ArrayBuffer): Promise<{
   const errors: Array<{ row: number; message: string }> = [];
 
   worksheet.eachRow((row, rowNumber) => {
-    if (rowNumber === 1) return; // skip header
-    // skip example row if it matches the template example
+    if (rowNumber === 1) return; // skip header only — example row (row 2) can be overwritten with real data
+
     const firstCell = row.getCell(1).value?.toString().trim();
-    if (!firstCell || firstCell === 'ABC1234') return;
+    if (!firstCell) return; // skip empty rows
 
     const plate = row.getCell(1).value?.toString().trim();
     const model = row.getCell(2).value?.toString().trim();
