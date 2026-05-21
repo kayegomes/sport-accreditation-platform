@@ -1,0 +1,31 @@
+{
+  "query": "\nSELECT COUNT(*) as total_eventos FROM events;\nSELECT COUNT(*) as total_fornecedores FROM suppliers;\nSELECT COUNT(*) as total_colaboradores FROM collaborators;\nSELECT COUNT(*) as total_funcoes FROM job_functions;\n",
+  "command": "mysql --batch --raw --column-names --default-character-set=utf8mb4 --host gateway02.us-east-1.prod.aws.tidbcloud.com --port 4000 --user 2qxCxp91LGus11n.ba7b4e6ffe5e --database hpVFuojJBmTKnZg7RuvxTj --execute \nSELECT COUNT(*) as total_eventos FROM events;\nSELECT COUNT(*) as total_fornecedores FROM suppliers;\nSELECT COUNT(*) as total_colaboradores FROM collaborators;\nSELECT COUNT(*) as total_funcoes FROM job_functions;\n",
+  "rows": [
+    {
+      "total_eventos": "89"
+    },
+    {
+      "total_eventos": "total_fornecedores"
+    },
+    {
+      "total_eventos": "53"
+    },
+    {
+      "total_eventos": "total_colaboradores"
+    },
+    {
+      "total_eventos": "3"
+    },
+    {
+      "total_eventos": "total_funcoes"
+    },
+    {
+      "total_eventos": "9"
+    }
+  ],
+  "messages": [],
+  "stdout": "total_eventos\n89\ntotal_fornecedores\n53\ntotal_colaboradores\n3\ntotal_funcoes\n9\n",
+  "stderr": "",
+  "execution_time_ms": 284
+}

@@ -1,0 +1,97 @@
+{
+  "query": "\nSELECT COUNT(*) as total_eventos FROM events;\nSELECT COUNT(*) as total_colaboradores FROM collaborators;\nSELECT COUNT(*) as total_fornecedores FROM suppliers;\nSELECT COUNT(*) as total_funcoes FROM job_functions;\nSELECT id, name FROM events ORDER BY id LIMIT 5;\nSELECT id, name FROM suppliers ORDER BY id LIMIT 5;\nSELECT id, name FROM job_functions ORDER BY id;\n",
+  "command": "mysql --batch --raw --column-names --default-character-set=utf8mb4 --host gateway02.us-east-1.prod.aws.tidbcloud.com --port 4000 --user 2qxCxp91LGus11n.ba7b4e6ffe5e --database hpVFuojJBmTKnZg7RuvxTj --execute \nSELECT COUNT(*) as total_eventos FROM events;\nSELECT COUNT(*) as total_colaboradores FROM collaborators;\nSELECT COUNT(*) as total_fornecedores FROM suppliers;\nSELECT COUNT(*) as total_funcoes FROM job_functions;\nSELECT id, name FROM events ORDER BY id LIMIT 5;\nSELECT id, name FROM suppliers ORDER BY id LIMIT 5;\nSELECT id, name FROM job_functions ORDER BY id;\n",
+  "rows": [
+    {
+      "total_eventos": "95"
+    },
+    {
+      "total_eventos": "total_colaboradores"
+    },
+    {
+      "total_eventos": "3"
+    },
+    {
+      "total_eventos": "total_fornecedores"
+    },
+    {
+      "total_eventos": "97"
+    },
+    {
+      "total_eventos": "total_funcoes"
+    },
+    {
+      "total_eventos": "9"
+    },
+    {
+      "total_eventos": "id\tname"
+    },
+    {
+      "total_eventos": "420001\tCopa do Brasil"
+    },
+    {
+      "total_eventos": "450001\tbrasileirão "
+    },
+    {
+      "total_eventos": "480001\tCampeonato Brasileiro Serie A"
+    },
+    {
+      "total_eventos": "480002\tCampeonato Brasileiro Serie A"
+    },
+    {
+      "total_eventos": "480003\tCAMPEONATO BRASILEIRO DE FUTEBOL FEMININO SUB-20"
+    },
+    {
+      "total_eventos": "id\tname"
+    },
+    {
+      "total_eventos": "360001\tSteph Produções LTDA"
+    },
+    {
+      "total_eventos": "390001\tCH Teste LTDA"
+    },
+    {
+      "total_eventos": "420001\tGLOBO - ESPORTE"
+    },
+    {
+      "total_eventos": "450003\tTest Supplier for Access"
+    },
+    {
+      "total_eventos": "450004\tUpdated Supplier Name"
+    },
+    {
+      "total_eventos": "id\tname"
+    },
+    {
+      "total_eventos": "1\tEditor de Eventos"
+    },
+    {
+      "total_eventos": "2\tCâmera"
+    },
+    {
+      "total_eventos": "3\tRepórter"
+    },
+    {
+      "total_eventos": "4\tProdutor Executivo"
+    },
+    {
+      "total_eventos": "5\tEditor de Imagens"
+    },
+    {
+      "total_eventos": "6\tÁudio"
+    },
+    {
+      "total_eventos": "7\tMotorista"
+    },
+    {
+      "total_eventos": "8\tSegurança"
+    },
+    {
+      "total_eventos": "9\tCoordenador Técnico"
+    }
+  ],
+  "messages": [],
+  "stdout": "total_eventos\n95\ntotal_colaboradores\n3\ntotal_fornecedores\n97\ntotal_funcoes\n9\nid\tname\n420001\tCopa do Brasil\n450001\tbrasileirão \n480001\tCampeonato Brasileiro Serie A\n480002\tCampeonato Brasileiro Serie A\n480003\tCAMPEONATO BRASILEIRO DE FUTEBOL FEMININO SUB-20\nid\tname\n360001\tSteph Produções LTDA\n390001\tCH Teste LTDA\n420001\tGLOBO - ESPORTE\n450003\tTest Supplier for Access\n450004\tUpdated Supplier Name\nid\tname\n1\tEditor de Eventos\n2\tCâmera\n3\tRepórter\n4\tProdutor Executivo\n5\tEditor de Imagens\n6\tÁudio\n7\tMotorista\n8\tSegurança\n9\tCoordenador Técnico\n",
+  "stderr": "",
+  "execution_time_ms": 301
+}

@@ -341,7 +341,7 @@ export default function Accreditations() {
                   return (
                     <SelectItem key={event.id} value={event.id.toString()}>
                       <div className="flex items-center gap-2">
-                        <span>{event.name} — {formatDate(event.eventDate)}</span>
+                        <span>{event.confronto || event.name} — {formatDate(event.eventDate)}</span>
                         {closed && <Badge variant="secondary" className="text-[10px] h-4 ml-1">Prazo Encerrado</Badge>}
                       </div>
                     </SelectItem>
