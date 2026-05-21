@@ -37,6 +37,7 @@ export default function Collaborators() {
   const [batchFile, setBatchFile] = useState<File | null>(null);
   const [batchStep, setBatchStep] = useState<"upload" | "preview" | "done">("upload");
   const [batchImportId, setBatchImportId] = useState<number | null>(null);
+  const [batchResult, setBatchResult] = useState<{ success: boolean; successRows: number; errorRows: number; errors: any[] } | null>(null);
 
   const downloadTemplateMutation = trpc.exports.downloadCollaboratorsTemplate.useMutation({
     onSuccess: (data) => {
@@ -58,11 +59,19 @@ export default function Collaborators() {
   const processBatchMutation = trpc.batchImports.processBatchImport.useMutation({
     onSuccess: (data: any) => {
       setBatchStep("done");
+      setBatchResult({
+        success: data.success,
+        successRows: data.successRows ?? 0,
+        errorRows: data.errorRows ?? 0,
+        errors: data.errors ?? [],
+      });
       utils.collaborators.list.invalidate();
       if (data.success) {
         toast.success(`Importação concluída! ${data.successRows} colaboradores importados.`);
+      } else if ((data.successRows ?? 0) > 0) {
+        toast.warning(`Importação parcial: ${data.successRows} importados, ${data.errorRows} com erro.`);
       } else {
-        toast.warning(`Importação parcial: ${data.successRows} sucesso, ${data.errorRows} erros.`);
+        toast.error(`Importação falhou: ${data.errorRows} erro(s) encontrado(s).`);
       }
     },
     onError: (err: any) => toast.error(err.message),
@@ -90,6 +99,7 @@ export default function Collaborators() {
     setBatchFile(null);
     setBatchStep("upload");
     setBatchImportId(null);
+    setBatchResult(null);
     setBatchImportOpen(false);
   }
 
@@ -320,13 +330,34 @@ export default function Collaborators() {
               </div>
             )}
 
-            {batchStep === "done" && (
-              <div className="space-y-4 text-center">
-                <div className="rounded-full bg-green-100 p-4 w-16 h-16 mx-auto flex items-center justify-center">
-                  <User className="h-8 w-8 text-green-600" />
+            {batchStep === "done" && batchResult && (
+              <div className="space-y-4">
+                <div className="text-center">
+                  <div className={`rounded-full p-4 w-16 h-16 mx-auto flex items-center justify-center ${batchResult.success ? 'bg-green-100' : batchResult.successRows > 0 ? 'bg-yellow-100' : 'bg-red-100'}`}>
+                    <User className={`h-8 w-8 ${batchResult.success ? 'text-green-600' : batchResult.successRows > 0 ? 'text-yellow-600' : 'text-red-600'}`} />
+                  </div>
+                  <p className="font-medium text-lg mt-3">
+                    {batchResult.success ? 'Importação Concluída!' : batchResult.successRows > 0 ? 'Importação Parcial' : 'Importação com Erros'}
+                  </p>
+                  <div className="flex justify-center gap-4 mt-2">
+                    {batchResult.successRows > 0 && (
+                      <span className="text-sm text-green-600 font-medium">{batchResult.successRows} importado(s) com sucesso</span>
+                    )}
+                    {batchResult.errorRows > 0 && (
+                      <span className="text-sm text-red-600 font-medium">{batchResult.errorRows} erro(s)</span>
+                    )}
+                  </div>
                 </div>
-                <p className="font-medium text-lg">Importação Concluída!</p>
-                <p className="text-sm text-muted-foreground">Os colaboradores foram importados com sucesso.</p>
+                {batchResult.errors.length > 0 && (
+                  <div className="rounded-lg border border-red-200 bg-red-50 p-3 max-h-48 overflow-y-auto">
+                    <p className="text-sm font-medium text-red-700 mb-2">Detalhes dos erros:</p>
+                    {batchResult.errors.map((err: any, i: number) => (
+                      <p key={i} className="text-xs text-red-600">
+                        {err.row ? `Linha ${err.row}: ` : err.cpf ? `CPF ${err.cpf}: ` : ''}{err.message || err.error}
+                      </p>
+                    ))}
+                  </div>
+                )}
                 <div className="flex justify-end">
                   <Button onClick={resetBatchImport}>Fechar</Button>
                 </div>

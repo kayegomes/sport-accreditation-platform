@@ -487,14 +487,20 @@ export const batchImportRouter = router({
         // Parse Excel
         const { data, errors } = await parseCollaboratorsExcel(arrayBuffer);
 
-        if (errors.length > 0) {
+        if (errors.length > 0 && data.length === 0) {
           await db.updateBatchImport(input.batchImportId, {
             status: 'failed',
+            totalRows: errors.length,
+            successRows: 0,
+            errorRows: errors.length,
             errorDetails: JSON.stringify(errors),
             processedAt: new Date(),
           });
           return {
             success: false,
+            totalRows: errors.length,
+            successRows: 0,
+            errorRows: errors.length,
             errors,
           };
         }
