@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { trpc } from "@/lib/trpc";
+import { formatDate } from "@/lib/dateUtils";
 import DashboardLayout from "@/components/DashboardLayout";
 import {
   Card,
@@ -84,7 +85,7 @@ export default function SupplierStatus() {
                     <SelectItem key={event.id} value={event.id.toString()}>
                       {event.name}
                       {event.eventDate
-                        ? ` — ${new Date(event.eventDate).toLocaleDateString("pt-BR")}`
+                        ? ` — ${formatDate(event.eventDate)}`
                         : ""}
                     </SelectItem>
                   ))}

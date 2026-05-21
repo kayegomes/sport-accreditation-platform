@@ -11,6 +11,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { trpc } from "@/lib/trpc";
+import { formatDate, toDateString } from "@/lib/dateUtils";
 import { useState, useMemo } from "react";
 import { toast } from "sonner";
 import { Search, UserPlus, X, AlertCircle, Car, Plus, CheckCircle, XCircle, Download } from "lucide-react";
@@ -159,8 +160,9 @@ export default function Accreditations() {
   const isRegistrationClosed = useMemo(() => {
     if (!selectedEvent) return false;
     const now = new Date();
-    const deadline = new Date(selectedEvent.registrationDeadline);
-    deadline.setHours(23, 59, 59, 999);
+    // Use toDateString to get YYYY-MM-DD without UTC offset, then parse at end of day
+    const deadlineStr = toDateString(selectedEvent.registrationDeadline);
+    const deadline = new Date(deadlineStr + 'T23:59:59');
     return now > deadline || selectedEvent.status !== "aberto";
   }, [selectedEvent]);
 
@@ -333,13 +335,13 @@ export default function Accreditations() {
               </SelectTrigger>
               <SelectContent>
                 {events?.filter(e => e.active).map(event => {
-                  const deadline = new Date(event.registrationDeadline);
+                  const deadline = new Date(toDateString(event.registrationDeadline) + 'T23:59:59');
                   deadline.setHours(23, 59, 59, 999);
                   const closed = new Date() > deadline || event.status !== "aberto";
                   return (
                     <SelectItem key={event.id} value={event.id.toString()}>
                       <div className="flex items-center gap-2">
-                        <span>{event.name} — {new Date(event.eventDate).toLocaleDateString("pt-BR")}</span>
+                        <span>{event.name} — {formatDate(event.eventDate)}</span>
                         {closed && <Badge variant="secondary" className="text-[10px] h-4 ml-1">Prazo Encerrado</Badge>}
                       </div>
                     </SelectItem>
@@ -358,7 +360,7 @@ export default function Accreditations() {
                 <AlertCircle className="h-4 w-4" />
                 <AlertDescription>
                   O prazo de cadastro para este evento encerrou em{" "}
-                  {new Date(selectedEvent?.registrationDeadline || "").toLocaleDateString("pt-BR")}.
+                  {formatDate(selectedEvent?.registrationDeadline)}.
                   {user?.role === "admin"
                     ? " Como administrador, você ainda pode realizar alterações."
                     : " Somente administradores podem realizar novos credenciamentos agora."}
@@ -897,7 +899,7 @@ export default function Accreditations() {
             <div className="space-y-2">
               <div className="font-medium">{selectedEvent?.name}</div>
               <div className="text-sm text-muted-foreground">
-                Data: {selectedEvent && new Date(selectedEvent.eventDate).toLocaleDateString("pt-BR")}
+                Data: {selectedEvent && formatDate(selectedEvent.eventDate)}
               </div>
               <div className="text-sm text-muted-foreground">Local: {selectedEvent?.location}</div>
             </div>

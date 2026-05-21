@@ -267,15 +267,26 @@ export const appRouter = router({
   events: router({
     list: protectedProcedure.query(async ({ ctx }) => {
       // Use access-controlled event listing
-      return await db.getAccessibleEvents(ctx.user.id, false);
+      return await db.getAccessibleEvents(ctx.user.id, false, { role: ctx.user.role, supplierId: ctx.user.supplierId });
     }),
     
     getById: protectedProcedure
       .input(z.object({ id: z.number() }))
       .query(async ({ input, ctx }) => {
         // Check access before returning event
-        const canAccess = await db.canUserAccessEvent(ctx.user.id, input.id);
+        const canAccess = await db.canUserAccessEvent(ctx.user.id, input.id, { role: ctx.user.role, supplierId: ctx.user.supplierId });
         if (!canAccess) {
+          // Log the denied access attempt
+          await db.createAuditLog({
+            userId: ctx.user.id,
+            userName: ctx.user.name || 'Unknown',
+            action: 'ACCESS_DENIED',
+            entityType: 'EVENT',
+            entityId: input.id,
+            details: JSON.stringify({ reason: 'Supplier not linked to event' }),
+            ipAddress: (ctx.req.headers['x-forwarded-for'] as string) || ctx.req.ip || 'unknown',
+            userAgent: ctx.req.headers['user-agent'] || 'unknown',
+          });
           throw new TRPCError({ 
             code: 'FORBIDDEN', 
             message: 'Acesso negado. Seu fornecedor não está vinculado a este evento.' 
@@ -313,6 +324,7 @@ export const appRouter = router({
         eventType: z.string().optional(),
         federation: z.string().optional(),
         notes: z.string().optional(),
+        isConfidential: z.boolean().optional(),
       }))
       .mutation(async ({ input, ctx }) => {
         const result = await db.createEvent({
@@ -646,6 +658,13 @@ export const appRouter = router({
       .mutation(async ({ input, ctx }) => {
         const { id, ...data } = input;
         
+        // Check permission BEFORE fetching (so FORBIDDEN takes priority over NOT_FOUND)
+        if (data.status && data.status !== 'pendente') {
+          if (ctx.user.role !== 'admin') {
+            throw new TRPCError({ code: 'FORBIDDEN' });
+          }
+        }
+        
         const accreditation = await db.getAccreditationById(id);
         if (!accreditation) {
           throw new TRPCError({ code: 'NOT_FOUND' });
@@ -653,9 +672,6 @@ export const appRouter = router({
         
         // Only admin can approve/reject
         if (data.status && data.status !== 'pendente') {
-          if (ctx.user.role !== 'admin') {
-            throw new TRPCError({ code: 'FORBIDDEN' });
-          }
           (data as any).approvedBy = ctx.user.id;
           (data as any).approvedAt = new Date();
         }

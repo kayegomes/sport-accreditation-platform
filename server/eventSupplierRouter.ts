@@ -209,7 +209,7 @@ export const eventSupplierRouter = router({
       eventId: z.number(),
     }))
     .query(async ({ input, ctx }) => {
-      const canAccess = await db.canUserAccessEvent(ctx.user.id, input.eventId);
+      const canAccess = await db.canUserAccessEvent(ctx.user.id, input.eventId, { role: ctx.user.role, supplierId: ctx.user.supplierId });
       return { canAccess };
     }),
 });

@@ -522,3 +522,11 @@
 - [x] Barra de busca para filtrar fornecedores no modal
 - [x] Contador de selecionados no botão de confirmação
 - [x] Toast com resumo de concedidos vs. já existentes
+
+## Bug Fix: Data com Um Dia a Menos nos Cards (Definitivo)
+
+- [x] Investigar como as datas são armazenadas no banco (DATE vs DATETIME vs timestamp)
+- [x] Verificar o que o Drizzle retorna para campos DATE (objeto Date com hora UTC 00:00:00)
+- [x] Corrigir a exibição no frontend para não sofrer offset de fuso horário
+- [x] Verificar se o bug afeta também o formulário de edição (EventForm.tsx)
+- [x] Verificar se o bug afeta Prazo de Cadastro e Liberação de Credenciais

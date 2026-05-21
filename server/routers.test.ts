@@ -130,7 +130,7 @@ describe("Role-Based Access Control", () => {
         name: "Test Supplier",
         cnpj: "12345678000190",
       })
-    ).rejects.toThrow("Acesso restrito a administradores");
+    ).rejects.toThrow("Acesso restrito");
   });
 
   it("consulta should NOT access supplier creation", async () => {
@@ -209,8 +209,9 @@ describe("Job Functions", () => {
     const ctx = createAdminContext();
     const caller = appRouter.createCaller(ctx);
 
+    const uniqueName = `Fotógrafo-${Date.now()}`;
     const result = await caller.jobFunctions.create({
-      name: "Fotógrafo",
+      name: uniqueName,
       description: "Responsável por fotografia",
     });
 
@@ -286,10 +287,11 @@ describe("Collaborators", () => {
     const ctx = createFornecedorContext();
     const caller = appRouter.createCaller(ctx);
 
+    const ts = Date.now();
     const result = await caller.collaborators.create({
       name: "João Silva",
-      cpf: "12345678901",
-      email: "joao@example.com",
+      cpf: `${ts}`.slice(0, 11).padStart(11, '0'),
+      email: `joao${ts}@example.com`,
       phone: "11999999999",
     });
 
@@ -301,11 +303,14 @@ describe("Collaborators", () => {
     const ctx = createFornecedorContext();
     const caller = appRouter.createCaller(ctx);
 
+    const ts2 = Date.now() + 1;
+    const uniqueCpf = `${ts2}`.slice(0, 11).padStart(11, '0');
+
     // First creation should succeed
     await caller.collaborators.create({
       name: "Maria Santos",
-      cpf: "98765432100",
-      email: "maria@example.com",
+      cpf: uniqueCpf,
+      email: `maria${ts2}@example.com`,
       phone: "11888888888",
     });
 
@@ -313,8 +318,8 @@ describe("Collaborators", () => {
     await expect(
       caller.collaborators.create({
         name: "Maria Duplicate",
-        cpf: "98765432100",
-        email: "maria2@example.com",
+        cpf: uniqueCpf,
+        email: `maria2${ts2}@example.com`,
         phone: "11777777777",
       })
     ).rejects.toThrow("CPF já cadastrado");

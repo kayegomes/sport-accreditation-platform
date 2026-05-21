@@ -35,7 +35,7 @@ function createNonAdminContext(): TrpcContext {
     email: "user@example.com",
     name: "Regular User",
     loginMethod: "manus",
-    role: "user",
+    role: "consulta",
     createdAt: new Date(),
     updatedAt: new Date(),
     lastSignedIn: new Date(),
@@ -136,10 +136,10 @@ describe("Job Functions CRUD", () => {
     const ctx = createAdminContext();
     const caller = appRouter.createCaller(ctx);
 
+    const ts = Date.now();
     const result = await caller.jobFunctions.create({
-      name: "Test Function",
+      name: `Test Function ${ts}`,
       description: "Test function description",
-      active: true,
     });
 
     expect(result.success).toBe(true);
@@ -151,15 +151,16 @@ describe("Job Functions CRUD", () => {
     const caller = appRouter.createCaller(ctx);
 
     // Create first
+    const ts = Date.now();
     const created = await caller.jobFunctions.create({
-      name: "Function to Update",
+      name: `Function to Update ${ts}`,
       description: "Original description",
     });
 
     // Update
     const result = await caller.jobFunctions.update({
       id: created.id,
-      name: "Updated Function Name",
+      name: `Updated Function Name ${ts}`,
       description: "Updated description",
     });
 
@@ -171,8 +172,9 @@ describe("Job Functions CRUD", () => {
     const caller = appRouter.createCaller(ctx);
 
     // Create first
+    const ts = Date.now();
     const created = await caller.jobFunctions.create({
-      name: "Function to Delete",
+      name: `Function to Delete ${ts}`,
     });
 
     // Delete
@@ -186,7 +188,7 @@ describe("Job Functions CRUD", () => {
 
     await expect(
       caller.jobFunctions.create({
-        name: "Unauthorized Function",
+        name: `Unauthorized Function ${Date.now()}`,
       })
     ).rejects.toThrow();
   });

@@ -666,7 +666,7 @@ export async function grantEventAccess(eventSupplier: InsertEventSupplier) {
   const db = await getDb();
   if (!db) throw new Error("Database not available");
   
-  const result = await db.insert(eventSuppliers).values(eventSupplier);
+  const [result] = await db.insert(eventSuppliers).values(eventSupplier);
   return Number((result as any).insertId);
 }
 
@@ -738,26 +738,36 @@ export async function getSupplierEvents(supplierId: number) {
  * - External users (fornecedor) can only access events where their supplier is granted access
  * - Confidential events require explicit access grant
  */
-export async function canUserAccessEvent(userId: number, eventId: number): Promise<boolean> {
+export async function canUserAccessEvent(userId: number, eventId: number, userOverride?: { role: string; supplierId?: number | null }): Promise<boolean> {
   const db = await getDb();
   if (!db) throw new Error("Database not available");
   
-  // Get user
-  const user = await getUserById(userId);
-  if (!user) return false;
+  // Use provided user data or fetch from DB
+  let userRole: string;
+  let userSupplierId: number | null | undefined;
+  
+  if (userOverride) {
+    userRole = userOverride.role;
+    userSupplierId = userOverride.supplierId;
+  } else {
+    const user = await getUserById(userId);
+    if (!user) return false;
+    userRole = user.role;
+    userSupplierId = user.supplierId;
+  }
   
   // Admin can access all events
-  if (user.role === 'admin') return true;
+  if (userRole === 'admin') return true;
   
   // Get event
   const event = await getEventById(eventId);
   if (!event || !event.active) return false;
   
   // External user must have supplier
-  if (!user.supplierId) return false;
+  if (!userSupplierId) return false;
   
   // Check if supplier has access to this event
-  const access = await getEventSupplierAccess(eventId, user.supplierId);
+  const access = await getEventSupplierAccess(eventId, userSupplierId);
   return access !== null;
 }
 
@@ -768,15 +778,26 @@ export async function canUserAccessEvent(userId: number, eventId: number): Promi
  * - External users see only events their supplier has access to
  * - Past events are excluded from default listing
  */
-export async function getAccessibleEvents(userId: number, includePast: boolean = false) {
+export async function getAccessibleEvents(userId: number, includePast: boolean = false, userOverride?: { role: string; supplierId?: number | null }) {
   const db = await getDb();
   if (!db) throw new Error("Database not available");
   
-  const user = await getUserById(userId);
-  if (!user) return [];
+  // Use provided user data or fetch from DB
+  let userRole: string;
+  let userSupplierId: number | null | undefined;
+  
+  if (userOverride) {
+    userRole = userOverride.role;
+    userSupplierId = userOverride.supplierId;
+  } else {
+    const user = await getUserById(userId);
+    if (!user) return [];
+    userRole = user.role;
+    userSupplierId = user.supplierId;
+  }
   
   // Admin sees all events (including past)
-  if (user.role === 'admin') {
+  if (userRole === 'admin') {
     return await db.select()
       .from(events)
       .where(eq(events.active, true))
@@ -784,9 +805,9 @@ export async function getAccessibleEvents(userId: number, includePast: boolean =
   }
   
   // External user - get events their supplier has access to
-  if (!user.supplierId) return [];
+  if (!userSupplierId) return [];
   
-  const supplierAccess = await getSupplierEvents(user.supplierId);
+  const supplierAccess = await getSupplierEvents(userSupplierId);
   if (supplierAccess.length === 0) return [];
   
   const eventIds = supplierAccess.map(access => access.eventId);

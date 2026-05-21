@@ -345,22 +345,19 @@ describe("Supplier Access Control", () => {
         isConfidential: false,
       });
 
-      // Before granting access
-      const canAccessBefore = await db.canUserAccessEvent(2, event.id);
+       // Before granting access
+      const canAccessBefore = await db.canUserAccessEvent(2, event.id, { role: 'fornecedor', supplierId: supplier.id });
       expect(canAccessBefore).toBe(false);
-
       // Grant access
       await adminCaller.eventSuppliers.grantAccess({
         eventId: event.id,
         supplierId: supplier.id,
       });
-
       // After granting access
-      const canAccessAfter = await db.canUserAccessEvent(2, event.id);
+      const canAccessAfter = await db.canUserAccessEvent(2, event.id, { role: 'fornecedor', supplierId: supplier.id });
       expect(canAccessAfter).toBe(true);
-
       // Admin always has access
-      const adminCanAccess = await db.canUserAccessEvent(1, event.id);
+      const adminCanAccess = await db.canUserAccessEvent(1, event.id, { role: 'admin', supplierId: null });
       expect(adminCanAccess).toBe(true);
     });
   });

@@ -34,6 +34,7 @@ import { toast } from "sonner";
 import { Shield, UserPlus, UserMinus, Clock, User, Search } from "lucide-react";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
+import { formatDate } from "@/lib/dateUtils";
 
 export default function EventAccess() {
   const { user, loading: authLoading } = useAuth();
@@ -208,7 +209,7 @@ export default function EventAccess() {
                 <SelectItem key={event.id} value={event.id.toString()}>
                   {event.confronto ? `${event.confronto} — ` : ""}{event.name}
                   {event.eventDate
-                    ? ` · ${format(new Date(event.eventDate instanceof Date ? event.eventDate : event.eventDate + "T12:00:00"), "dd/MM/yyyy", { locale: ptBR })}`
+                    ? ` · ${formatDate(event.eventDate)}`
                     : ""}
                 </SelectItem>
               ))}

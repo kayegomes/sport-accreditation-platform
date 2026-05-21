@@ -14,22 +14,29 @@ type FilterType = "todos" | "ativos" | "concluidos";
 // Safely format a date field that may come as a Date object or a 'YYYY-MM-DD' string
 function formatDate(value: string | Date | null | undefined): string {
   if (!value) return "";
-  // If already a Date object, use it directly
+  // Extract YYYY-MM-DD from ISO string to avoid UTC offset shifting the day
+  // MySQL DATE fields come back as Date objects with time 04:00:00Z (UTC-3 offset)
+  // Using toISOString().slice(0,10) gives the correct calendar date regardless of timezone
+  let isoStr: string;
   if (value instanceof Date) {
-    return value.toLocaleDateString('pt-BR');
+    isoStr = value.toISOString().slice(0, 10); // "2026-05-06"
+  } else {
+    // If it's already a date string like "2026-05-06" or ISO string
+    isoStr = value.length >= 10 ? value.slice(0, 10) : value;
   }
-  // String: append noon time to avoid UTC offset shifting the day
-  const d = new Date(value + 'T12:00:00');
+  // Parse as local date by appending T12:00:00 (noon, safe for any timezone)
+  const d = new Date(isoStr + 'T12:00:00');
   if (isNaN(d.getTime())) return "";
   return d.toLocaleDateString('pt-BR');
 }
 
 function isEventPast(eventDate: string | Date): boolean {
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
-  const date = new Date(eventDate);
-  date.setHours(0, 0, 0, 0);
-  return date < today;
+  // Compare YYYY-MM-DD strings to avoid UTC offset issues
+  const todayStr = new Date().toLocaleDateString('en-CA'); // "2026-05-21"
+  const eventStr = eventDate instanceof Date
+    ? eventDate.toISOString().slice(0, 10)
+    : eventDate.slice(0, 10);
+  return eventStr < todayStr;
 }
 
 export default function Events() {
@@ -180,17 +187,16 @@ export default function Events() {
         if (!matchName && !matchLocation && !matchConfronto && !matchWo) return false;
       }
 
-      // Date range filter
-      const toDate = (v: string | Date) => v instanceof Date ? v : new Date(v + 'T12:00:00');
+      // Date range filter — extract YYYY-MM-DD from Date objects to avoid UTC offset
+      const toDateStr = (v: string | Date): string =>
+        v instanceof Date ? v.toISOString().slice(0, 10) : v.slice(0, 10);
       if (dateFrom) {
-        const from = new Date(dateFrom + 'T00:00:00');
-        const evDate = toDate(event.eventDate);
-        if (evDate < from) return false;
+        const evDateStr = toDateStr(event.eventDate);
+        if (evDateStr < dateFrom) return false;
       }
       if (dateTo) {
-        const to = new Date(dateTo + 'T23:59:59');
-        const evDate = toDate(event.eventDate);
-        if (evDate > to) return false;
+        const evDateStr = toDateStr(event.eventDate);
+        if (evDateStr > dateTo) return false;
       }
 
       return true;
