@@ -542,3 +542,16 @@
 - [x] Atualizar arquivos de teste para usar 'tecnologia' em vez de 'gestor'
 - [x] Executar pnpm db:push para aplicar a migração
 - [x] Executar testes para confirmar 0 falhas
+
+## Feature: Esqueci Minha Senha (Forgot Password)
+- [x] Adicionar tabela `password_reset_tokens` no schema (token, userId, expiresAt, usedAt)
+- [x] Criar tabela no banco via SQL direto (db:push falhou por erro de require)
+- [x] Adicionar funções de DB: createPasswordResetToken, getPasswordResetToken, markTokenAsUsed
+- [x] Adicionar função sendPasswordResetEmail no emailService.ts
+- [x] Adicionar procedure `auth.forgotPassword` (pública): recebe email, gera token, envia email
+- [x] Adicionar procedure `auth.resetPassword` (pública): recebe token + nova senha, valida e atualiza
+- [x] Criar página ForgotPassword.tsx com formulário de email
+- [x] Criar página ResetPassword.tsx com formulário de nova senha + confirmação
+- [x] Adicionar link "Esqueci minha senha" na página Login.tsx
+- [x] Registrar rotas /esqueci-senha e /redefinir-senha no App.tsx
+- [x] Escrever testes para os novos procedures (11 testes passando)

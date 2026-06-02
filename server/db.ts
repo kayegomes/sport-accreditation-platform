@@ -15,7 +15,8 @@ import {
   exports as exportsTable, InsertExport,
   eventSuppliers, InsertEventSupplier,
   vehicles, InsertVehicle,
-  eventVehicles, InsertEventVehicle
+  eventVehicles, InsertEventVehicle,
+  passwordResetTokens, InsertPasswordResetToken
 } from "../drizzle/schema";
 import { ENV } from './_core/env';
 
@@ -1143,4 +1144,33 @@ export async function getSuppliersForEvent(eventId: number) {
       eq(eventSuppliers.eventId, eventId),
       eq(eventSuppliers.active, true),
     ));
+}
+
+// ============================================================================
+// PASSWORD RESET TOKENS
+// ============================================================================
+
+export async function createPasswordResetToken(userId: number, token: string, expiresAt: Date) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  await db.insert(passwordResetTokens).values({ userId, token, expiresAt });
+}
+
+export async function getPasswordResetToken(token: string) {
+  const db = await getDb();
+  if (!db) return undefined;
+  const result = await db.select().from(passwordResetTokens).where(eq(passwordResetTokens.token, token)).limit(1);
+  return result.length > 0 ? result[0] : undefined;
+}
+
+export async function markPasswordResetTokenUsed(id: number) {
+  const db = await getDb();
+  if (!db) return;
+  await db.update(passwordResetTokens).set({ usedAt: new Date() }).where(eq(passwordResetTokens.id, id));
+}
+
+export async function deleteExpiredPasswordResetTokens() {
+  const db = await getDb();
+  if (!db) return;
+  await db.delete(passwordResetTokens).where(sql`${passwordResetTokens.expiresAt} < NOW()`);
 }

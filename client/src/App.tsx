@@ -20,12 +20,16 @@ import UsersPage from "./pages/Users";
 import Login from "./pages/Login";
 import ChangePassword from "./pages/ChangePassword";
 import SupplierStatus from "./pages/SupplierStatus";
+import ForgotPassword from "./pages/ForgotPassword";
+import ResetPassword from "./pages/ResetPassword";
 function Router() {
   return (
     <Switch>
       {/* Public routes */}
       <Route path="/login" component={Login} />
       <Route path="/trocar-senha" component={ChangePassword} />
+      <Route path="/esqueci-senha" component={ForgotPassword} />
+      <Route path="/redefinir-senha" component={ResetPassword} />
       <Route path="/consulta" component={PublicConsultation} />
       
       {/* Protected routes with dashboard layout */}

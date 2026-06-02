@@ -381,3 +381,20 @@ export const eventSuppliers = mysqlTable("event_suppliers", {
 
 export type EventSupplier = typeof eventSuppliers.$inferSelect;
 export type InsertEventSupplier = typeof eventSuppliers.$inferInsert;
+
+// ============================================================================
+// TOKENS DE REDEFINIÇÃO DE SENHA
+// ============================================================================
+export const passwordResetTokens = mysqlTable("password_reset_tokens", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("userId").notNull(),
+  token: varchar("token", { length: 128 }).notNull().unique(),
+  expiresAt: timestamp("expiresAt").notNull(),
+  usedAt: timestamp("usedAt"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+}, (table) => ({
+  tokenIdx: index("prt_token_idx").on(table.token),
+  userIdx: index("prt_user_idx").on(table.userId),
+}));
+export type PasswordResetToken = typeof passwordResetTokens.$inferSelect;
+export type InsertPasswordResetToken = typeof passwordResetTokens.$inferInsert;

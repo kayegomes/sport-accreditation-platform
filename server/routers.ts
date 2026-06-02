@@ -96,6 +96,60 @@ export const appRouter = router({
         return { success: true };
       }),
 
+    // Forgot password: generates a reset token and sends email
+    forgotPassword: publicProcedure
+      .input(z.object({
+        email: z.string().email(),
+        origin: z.string().url().optional(),
+      }))
+      .mutation(async ({ input }) => {
+        // Always return success to avoid email enumeration
+        try {
+          const user = await db.getUserByEmail(input.email.toLowerCase());
+          if (user && user.active && user.email) {
+            const { randomBytes } = await import('crypto');
+            const token = randomBytes(32).toString('hex');
+            const expiresAt = new Date(Date.now() + 60 * 60 * 1000); // 1 hour
+            await db.createPasswordResetToken(user.id, token, expiresAt);
+            const origin = input.origin ?? 'https://sportv-cred-hpvfuojj.manus.space';
+            const resetUrl = `${origin}/redefinir-senha?token=${token}`;
+            const emailService = await import('./emailService');
+            await emailService.sendPasswordResetEmail({
+              to: user.email,
+              name: user.name ?? user.email,
+              resetUrl,
+            });
+          }
+        } catch (err) {
+          console.error('[ForgotPassword] Error:', err);
+        }
+        return { success: true };
+      }),
+
+    // Reset password: validates token and sets new password
+    resetPassword: publicProcedure
+      .input(z.object({
+        token: z.string().min(1),
+        newPassword: z.string().min(8, 'A senha deve ter no mínimo 8 caracteres'),
+      }))
+      .mutation(async ({ input }) => {
+        const tokenRecord = await db.getPasswordResetToken(input.token);
+        if (!tokenRecord) {
+          throw new TRPCError({ code: 'BAD_REQUEST', message: 'Link inválido ou expirado.' });
+        }
+        if (tokenRecord.usedAt) {
+          throw new TRPCError({ code: 'BAD_REQUEST', message: 'Este link já foi utilizado.' });
+        }
+        if (new Date() > tokenRecord.expiresAt) {
+          throw new TRPCError({ code: 'BAD_REQUEST', message: 'Este link expirou. Solicite um novo.' });
+        }
+        const { hashPassword } = await import('./auth');
+        const newHash = await hashPassword(input.newPassword);
+        await db.updateUserProfile(tokenRecord.userId, { passwordHash: newHash, mustChangePassword: false });
+        await db.markPasswordResetTokenUsed(tokenRecord.id);
+        return { success: true };
+      }),
+
     // Admin creates a new user with email+password
     createUser: adminProcedure
       .input(z.object({
