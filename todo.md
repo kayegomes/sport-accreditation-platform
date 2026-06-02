@@ -555,3 +555,9 @@
 - [x] Adicionar link "Esqueci minha senha" na página Login.tsx
 - [x] Registrar rotas /esqueci-senha e /redefinir-senha no App.tsx
 - [x] Escrever testes para os novos procedures (11 testes passando)
+
+## Ajuste de Permissões: Perfil Tecnologia
+
+- [x] Aba Eventos: remover botão "Novo Evento" e ações de editar/excluir para perfil tecnologia (somente visualização)
+- [x] Aba Colaboradores: liberar cadastro de novos colaboradores para perfil tecnologia
+- [x] Aba Usuários: remover botão "Novo Usuário" para perfil tecnologia (somente visualização)

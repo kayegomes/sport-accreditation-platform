@@ -123,7 +123,7 @@ export default function Collaborators() {
             Gerencie colaboradores e equipes
           </p>
         </div>
-        {(user?.role === 'admin' || user?.role === 'fornecedor') && (
+        {(user?.role === 'admin' || user?.role === 'tecnologia' || user?.role === 'fornecedor') && (
           <div className="flex items-center gap-2">
             <Button
               variant="outline"
@@ -210,7 +210,7 @@ export default function Collaborators() {
                   )}
                 </div>
 
-                {(user?.role === 'admin' || 
+                {(user?.role === 'admin' || user?.role === 'tecnologia' ||
                   (user?.role === 'fornecedor' && user.supplierId === collaborator.supplierId)) && (
                   <div className="flex gap-2 mt-4">
                     <Button

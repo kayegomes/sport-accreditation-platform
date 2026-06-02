@@ -29,7 +29,7 @@ const tecnologiaOrAdminProcedure = protectedProcedure.use(({ ctx, next }) => {
 });
 
 const fornecedorProcedure = protectedProcedure.use(({ ctx, next }) => {
-  if (ctx.user.role !== 'fornecedor' && ctx.user.role !== 'admin') {
+  if (ctx.user.role !== 'fornecedor' && ctx.user.role !== 'admin' && ctx.user.role !== 'tecnologia') {
     throw new TRPCError({ code: 'FORBIDDEN', message: 'Acesso restrito a fornecedores' });
   }
   return next({ ctx });

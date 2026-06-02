@@ -156,10 +156,12 @@ export default function UsersPage() {
               Gerencie perfis, vínculos com fornecedores e status de acesso
             </p>
           </div>
-          <Button onClick={() => setShowCreateDialog(true)} className="shrink-0">
-            <UserPlus className="h-4 w-4 mr-2" />
-            Novo Usuário
-          </Button>
+          {currentUser?.role === 'admin' && (
+            <Button onClick={() => setShowCreateDialog(true)} className="shrink-0">
+              <UserPlus className="h-4 w-4 mr-2" />
+              Novo Usuário
+            </Button>
+          )}
         </div>
 
         {/* Stats */}
