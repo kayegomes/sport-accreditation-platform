@@ -139,7 +139,7 @@ export async function getAllUsers() {
   return await db.select().from(users).orderBy(desc(users.createdAt));
 }
 
-export async function updateUserRole(userId: number, role: 'admin' | 'tecnologia' | 'fornecedor' | 'consulta') {
+export async function updateUserRole(userId: number, role: 'admin' | 'tecnologia' | 'fornecedor' | 'esporte' | 'consulta') {
   const db = await getDb();
   if (!db) return;
   await db.update(users).set({ role }).where(eq(users.id, userId));
@@ -998,7 +998,7 @@ export async function getAllUsersWithSupplier() {
 
 export async function updateUserProfile(
   userId: number,
-  data: { role?: 'admin' | 'tecnologia' | 'fornecedor' | 'consulta'; supplierId?: number | null; active?: boolean; passwordHash?: string; mustChangePassword?: boolean; lastSignedIn?: Date }
+  data: { role?: 'admin' | 'tecnologia' | 'fornecedor' | 'esporte' | 'consulta'; supplierId?: number | null; active?: boolean; passwordHash?: string; mustChangePassword?: boolean; lastSignedIn?: Date }
 ) {
   const db = await getDb();
   if (!db) throw new Error("Database not available");

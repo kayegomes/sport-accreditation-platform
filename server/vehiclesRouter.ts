@@ -42,7 +42,7 @@ export const vehiclesRouter = router({
       let supplierId = input?.supplierId;
 
       // Fornecedor can only see their own vehicles
-      if (user.role === "fornecedor") {
+      if (user.role === "fornecedor" || user.role === "esporte") {
         supplierId = user.supplierId ?? undefined;
       }
 
@@ -56,7 +56,7 @@ export const vehiclesRouter = router({
       const vehicle = await getVehicleById(input.id);
       if (!vehicle) throw new TRPCError({ code: "NOT_FOUND", message: "Veículo não encontrado" });
 
-      if (ctx.user.role === "fornecedor" && vehicle.supplierId !== ctx.user.supplierId) {
+      if ((ctx.user.role === "fornecedor" || ctx.user.role === "esporte") && vehicle.supplierId !== ctx.user.supplierId) {
         throw new TRPCError({ code: "FORBIDDEN", message: "Acesso negado" });
       }
 
@@ -78,7 +78,7 @@ export const vehiclesRouter = router({
       const { user } = ctx;
 
       // Fornecedor can only create vehicles for their own supplier
-      if (user.role === "fornecedor") {
+      if (user.role === "fornecedor" || user.role === "esporte") {
         if (!user.supplierId || user.supplierId !== input.supplierId) {
           throw new TRPCError({ code: "FORBIDDEN", message: "Você só pode cadastrar veículos para seu próprio fornecedor" });
         }
@@ -211,7 +211,7 @@ export const vehiclesRouter = router({
       if (user.role === "consulta") throw new TRPCError({ code: "FORBIDDEN" });
 
       // Verify vehicle belongs to user's supplier (if fornecedor)
-      if (user.role === "fornecedor") {
+      if (user.role === "fornecedor" || user.role === "esporte") {
         const vehicle = await getVehicleById(input.vehicleId);
         if (!vehicle || vehicle.supplierId !== user.supplierId) {
           throw new TRPCError({ code: "FORBIDDEN", message: "Veículo não pertence ao seu fornecedor" });
@@ -322,7 +322,7 @@ export const vehiclesRouter = router({
     .mutation(async ({ ctx, input }) => {
       const { user } = ctx;
       let supplierId = input?.supplierId;
-      if (user.role === "fornecedor") supplierId = user.supplierId ?? undefined;
+      if (user.role === "fornecedor" || user.role === "esporte") supplierId = user.supplierId ?? undefined;
 
       const vehicles = await getVehicles(supplierId, false);
 
@@ -363,7 +363,7 @@ export const vehiclesRouter = router({
     .mutation(async ({ ctx, input }) => {
       const { user } = ctx;
       if (user.role === "consulta") throw new TRPCError({ code: "FORBIDDEN" });
-      if (user.role === "fornecedor" && !user.supplierId) {
+      if ((user.role === "fornecedor" || user.role === "esporte") && !user.supplierId) {
         throw new TRPCError({ code: "FORBIDDEN", message: "Usuário não vinculado a fornecedor" });
       }
 

@@ -20,7 +20,7 @@ type UserRow = {
   id: number;
   name: string | null;
   email: string | null;
-  role: "admin" | "tecnologia" | "fornecedor" | "consulta";
+  role: "admin" | "tecnologia" | "fornecedor" | "esporte" | "consulta";
   supplierId: number | null;
   active: boolean;
   createdAt: Date;
@@ -32,6 +32,7 @@ const ROLE_LABELS: Record<string, string> = {
   admin: "Administrador",
   tecnologia: "Tecnologia",
   fornecedor: "Fornecedor",
+  esporte: "Esporte",
   consulta: "Consulta",
 };
 
@@ -39,6 +40,7 @@ const ROLE_COLORS: Record<string, "default" | "secondary" | "outline"> = {
   admin: "default",
   tecnologia: "secondary",
   fornecedor: "secondary",
+  esporte: "secondary",
   consulta: "outline",
 };
 
@@ -47,7 +49,7 @@ export default function UsersPage() {
   const [searchTerm, setSearchTerm] = useState("");
   const [roleFilter, setRoleFilter] = useState("ALL");
   const [editingUser, setEditingUser] = useState<UserRow | null>(null);
-  const [editRole, setEditRole] = useState<"admin" | "tecnologia" | "fornecedor" | "consulta">("fornecedor");
+  const [editRole, setEditRole] = useState<"admin" | "tecnologia" | "fornecedor" | "esporte" | "consulta">("fornecedor");
   const [editSupplierId, setEditSupplierId] = useState<string>("");
   const [editActive, setEditActive] = useState(true);
   // Create user state
@@ -55,7 +57,7 @@ export default function UsersPage() {
   const [newName, setNewName] = useState("");
   const [newEmail, setNewEmail] = useState("");
   const [newPassword, setNewPassword] = useState("");
-  const [newRole, setNewRole] = useState<"admin" | "tecnologia" | "fornecedor" | "consulta">("fornecedor");
+  const [newRole, setNewRole] = useState<"admin" | "tecnologia" | "fornecedor" | "esporte" | "consulta">("fornecedor");
   const [newSupplierId, setNewSupplierId] = useState<string>("");
   const [newMustChange, setNewMustChange] = useState(true);
   const [newSendWelcome, setNewSendWelcome] = useState(true);
@@ -114,12 +116,13 @@ export default function UsersPage() {
 
   // Stats
   const stats = useMemo(() => {
-    if (!users) return { total: 0, admins: 0, tecnologias: 0, fornecedores: 0, consultas: 0, inactive: 0 };
+    if (!users) return { total: 0, admins: 0, tecnologias: 0, fornecedores: 0, esportes: 0, consultas: 0, inactive: 0 };
     return {
       total: users.length,
       admins: users.filter((u) => u.role === "admin").length,
       tecnologias: users.filter((u) => u.role === "tecnologia").length,
       fornecedores: users.filter((u) => u.role === "fornecedor").length,
+      esportes: users.filter((u) => u.role === "esporte").length,
       consultas: users.filter((u) => u.role === "consulta").length,
       inactive: users.filter((u) => !u.active).length,
     };
@@ -240,6 +243,7 @@ export default function UsersPage() {
                   <SelectItem value="admin">Administrador</SelectItem>
                   <SelectItem value="tecnologia">Tecnologia</SelectItem>
                   <SelectItem value="fornecedor">Fornecedor</SelectItem>
+                  <SelectItem value="esporte">Esporte</SelectItem>
                   <SelectItem value="consulta">Consulta</SelectItem>
                 </SelectContent>
               </Select>
@@ -333,6 +337,7 @@ export default function UsersPage() {
                   <SelectItem value="admin">Administrador</SelectItem>
                   <SelectItem value="tecnologia">Tecnologia</SelectItem>
                   <SelectItem value="fornecedor">Fornecedor</SelectItem>
+                  <SelectItem value="esporte">Esporte</SelectItem>
                   <SelectItem value="consulta">Consulta (somente leitura)</SelectItem>
                 </SelectContent>
               </Select>
@@ -340,6 +345,7 @@ export default function UsersPage() {
                 {editRole === "admin" && "Acesso total: pode gerenciar eventos, usuários e credenciamentos."}
                 {editRole === "tecnologia" && "Pode gerenciar usuários, eventos e fornecedores, mas não aprova credenciamentos."}
                 {editRole === "fornecedor" && "Pode cadastrar colaboradores e veículos nos eventos vinculados."}
+                {editRole === "esporte" && "Pode cadastrar colaboradores e veículos nos eventos vinculados (perfil Esporte)."}
                 {editRole === "consulta" && "Apenas visualização. Não pode criar ou editar dados."}
               </p>
             </div>
@@ -360,7 +366,7 @@ export default function UsersPage() {
                 </SelectContent>
               </Select>
               <p className="text-xs text-muted-foreground">
-                Obrigatório para perfil "Fornecedor". Define quais eventos o usuário pode acessar.
+                Obrigatório para perfis "Fornecedor" e "Esporte". Define quais eventos o usuário pode acessar.
               </p>
             </div>
 
@@ -416,11 +422,12 @@ export default function UsersPage() {
                   <SelectItem value="admin">Administrador</SelectItem>
                   <SelectItem value="tecnologia">Tecnologia</SelectItem>
                   <SelectItem value="fornecedor">Fornecedor</SelectItem>
+                  <SelectItem value="esporte">Esporte</SelectItem>
                   <SelectItem value="consulta">Consulta</SelectItem>
                 </SelectContent>
               </Select>
             </div>
-            {newRole === "fornecedor" && (
+            {(newRole === "fornecedor" || newRole === "esporte") && (
               <div className="space-y-1">
                 <Label>Fornecedor</Label>
                 <Select value={newSupplierId} onValueChange={setNewSupplierId}>
@@ -468,7 +475,7 @@ export default function UsersPage() {
                     }
                     setShowCreateDialog(false);
                     setNewName(""); setNewEmail(""); setNewPassword("");
-                    setNewRole("fornecedor"); setNewSupplierId(""); setNewMustChange(true); setNewSendWelcome(true);
+                    setNewRole("fornecedor" as typeof newRole); setNewSupplierId(""); setNewMustChange(true); setNewSendWelcome(true);
                     utils.users.list.invalidate();
                   },
                   onError: (err) => toast.error(err.message || "Erro ao criar usuário"),

@@ -561,3 +561,19 @@
 - [x] Aba Eventos: remover botão "Novo Evento" e ações de editar/excluir para perfil tecnologia (somente visualização)
 - [x] Aba Colaboradores: liberar cadastro de novos colaboradores para perfil tecnologia
 - [x] Aba Usuários: remover botão "Novo Usuário" para perfil tecnologia (somente visualização)
+
+## Feature: Novo Perfil "Esporte"
+- [x] Atualizar enum `role` no schema do banco para incluir 'esporte'
+- [x] Migrar banco de dados com o novo enum (via SQL direto)
+- [x] Atualizar `fornecedorProcedure` no backend para incluir 'esporte'
+- [x] Atualizar todas as verificações de role 'fornecedor' no routers.ts para incluir 'esporte'
+- [x] Atualizar eventSupplierRouter.ts para incluir 'esporte'
+- [x] Atualizar vehiclesRouter.ts para incluir 'esporte'
+- [x] Atualizar exportRouters.ts para incluir 'esporte'
+- [x] Atualizar labels/cores do perfil 'esporte' em Users.tsx
+- [x] Adicionar 'esporte' nos filtros e selects de perfil em Users.tsx
+- [x] Atualizar condicionais de UI em Collaborators.tsx para incluir 'esporte'
+- [x] Atualizar condicionais de UI em Vehicles.tsx para incluir 'esporte'
+- [x] Atualizar condicionais de UI em Accreditations.tsx para incluir 'esporte'
+- [x] Atualizar menu lateral (DashboardLayout) para incluir 'esporte' nos itens de menu
+- [x] Atualizar label do perfil na Home.tsx para exibir 'Esporte'

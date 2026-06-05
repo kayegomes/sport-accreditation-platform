@@ -430,7 +430,7 @@ export const batchImportRouter = router({
     }))
     .mutation(async ({ input, ctx }) => {
       // Verify user has supplier
-      if (ctx.user.role === 'fornecedor' && !ctx.user.supplierId) {
+      if ((ctx.user.role === 'fornecedor' || ctx.user.role === 'esporte') && !ctx.user.supplierId) {
         throw new Error('Usuário não vinculado a fornecedor');
       }
 

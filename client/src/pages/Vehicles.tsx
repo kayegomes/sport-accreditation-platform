@@ -113,7 +113,7 @@ export default function Vehicles() {
     setEditingId(null);
     setForm({
       ...emptyForm,
-      supplierId: user?.role === "fornecedor" && user.supplierId ? user.supplierId : 0,
+      supplierId: (user?.role === "fornecedor" || user?.role === "esporte") && user.supplierId ? user.supplierId : 0,
     });
     setModalOpen(true);
   }
@@ -137,7 +137,7 @@ export default function Vehicles() {
       toast.error("Placa e modelo são obrigatórios");
       return;
     }
-    const supplierId = user?.role === "fornecedor" ? (user.supplierId ?? 0) : form.supplierId;
+    const supplierId = (user?.role === "fornecedor" || user?.role === "esporte") ? (user.supplierId ?? 0) : form.supplierId;
     if (!supplierId) {
       toast.error("Selecione um fornecedor");
       return;

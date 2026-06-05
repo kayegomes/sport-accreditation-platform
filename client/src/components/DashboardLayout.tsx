@@ -27,11 +27,11 @@ import { useLocation } from "wouter";
 import { DashboardLayoutSkeleton } from './DashboardLayoutSkeleton';
 
 const menuItems = [
-  { icon: LayoutDashboard, label: "Dashboard", path: "/", roles: ['admin', 'tecnologia', 'fornecedor', 'consulta'] },
-  { icon: Calendar, label: "Eventos", path: "/eventos", roles: ['admin', 'tecnologia', 'fornecedor', 'consulta'] },
-  { icon: Users, label: "Colaboradores", path: "/colaboradores", roles: ['admin', 'tecnologia', 'fornecedor', 'consulta'] },
-  { icon: UserCheck, label: "Credenciamentos", path: "/credenciamentos", roles: ['admin', 'tecnologia', 'fornecedor', 'consulta'] },
-  { icon: Car, label: "Veículos", path: "/veiculos", roles: ['admin', 'tecnologia', 'fornecedor', 'consulta'] },
+  { icon: LayoutDashboard, label: "Dashboard", path: "/", roles: ['admin', 'tecnologia', 'fornecedor', 'esporte', 'consulta'] },
+  { icon: Calendar, label: "Eventos", path: "/eventos", roles: ['admin', 'tecnologia', 'fornecedor', 'esporte', 'consulta'] },
+  { icon: Users, label: "Colaboradores", path: "/colaboradores", roles: ['admin', 'tecnologia', 'fornecedor', 'esporte', 'consulta'] },
+  { icon: UserCheck, label: "Credenciamentos", path: "/credenciamentos", roles: ['admin', 'tecnologia', 'fornecedor', 'esporte', 'consulta'] },
+  { icon: Car, label: "Veículos", path: "/veiculos", roles: ['admin', 'tecnologia', 'fornecedor', 'esporte', 'consulta'] },
   { icon: UserCog, label: "Usuários", path: "/usuarios", roles: ['admin', 'tecnologia'] },
   { icon: Shield, label: "Acesso a Eventos", path: "/acesso-eventos", roles: ['admin', 'tecnologia'] },
   { icon: Building2, label: "Fornecedores", path: "/fornecedores", roles: ['admin', 'tecnologia'] },
@@ -39,7 +39,7 @@ const menuItems = [
   { icon: ClipboardList, label: "Status por Fornecedor", path: "/status-fornecedores", roles: ['admin', 'tecnologia'] },
   { icon: FileText, label: "Logs de Auditoria", path: "/logs", roles: ['admin'] },
   { icon: BarChart3, label: "Relatórios", path: "/relatorios", roles: ['admin', 'tecnologia', 'consulta'] },
-  { icon: Search, label: "Consulta Pública", path: "/consulta", external: true, roles: ['admin', 'tecnologia', 'fornecedor', 'consulta'] },
+  { icon: Search, label: "Consulta Pública", path: "/consulta", external: true, roles: ['admin', 'tecnologia', 'fornecedor', 'esporte', 'consulta'] },
 ];
 
 const SIDEBAR_WIDTH_KEY = "sidebar-width";

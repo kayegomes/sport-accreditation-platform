@@ -15,7 +15,7 @@ export const users = mysqlTable("users", {
   name: text("name"),
   email: varchar("email", { length: 320 }),
   loginMethod: varchar("loginMethod", { length: 64 }),
-  role: mysqlEnum("role", ["admin", "tecnologia", "fornecedor", "consulta"]).default("fornecedor").notNull(),
+  role: mysqlEnum("role", ["admin", "tecnologia", "fornecedor", "esporte", "consulta"]).default("fornecedor").notNull(),
   supplierId: int("supplierId"), // Vínculo com fornecedor para usuários tipo "fornecedor"
   active: boolean("active").default(true).notNull(),
   passwordHash: varchar("passwordHash", { length: 255 }),

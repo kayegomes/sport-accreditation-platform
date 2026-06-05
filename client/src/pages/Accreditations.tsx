@@ -861,7 +861,7 @@ export default function Accreditations() {
                                   </Button>
                                 </div>
                               )}
-                              {user?.role === "fornecedor" && (
+                              {(user?.role === "fornecedor" || user?.role === "esporte") && (
                                 <Button
                                   variant="ghost"
                                   size="sm"
