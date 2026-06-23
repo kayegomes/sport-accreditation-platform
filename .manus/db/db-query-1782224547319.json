@@ -1,0 +1,20 @@
+{
+  "query": "SELECT COLUMN_NAME, IS_NULLABLE, DATA_TYPE FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_NAME = 'collaborators' AND COLUMN_NAME IN ('email', 'phone');",
+  "command": "mysql --batch --raw --column-names --default-character-set=utf8mb4 --host gateway02.us-east-1.prod.aws.tidbcloud.com --port 4000 --user 2qxCxp91LGus11n.ba7b4e6ffe5e --database hpVFuojJBmTKnZg7RuvxTj --execute SELECT COLUMN_NAME, IS_NULLABLE, DATA_TYPE FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_NAME = 'collaborators' AND COLUMN_NAME IN ('email', 'phone');",
+  "rows": [
+    {
+      "COLUMN_NAME": "email",
+      "IS_NULLABLE": "NO",
+      "DATA_TYPE": "varchar"
+    },
+    {
+      "COLUMN_NAME": "phone",
+      "IS_NULLABLE": "NO",
+      "DATA_TYPE": "varchar"
+    }
+  ],
+  "messages": [],
+  "stdout": "COLUMN_NAME\tIS_NULLABLE\tDATA_TYPE\nemail\tNO\tvarchar\nphone\tNO\tvarchar\n",
+  "stderr": "",
+  "execution_time_ms": 262
+}

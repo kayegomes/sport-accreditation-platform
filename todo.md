@@ -577,3 +577,14 @@
 - [x] Atualizar condicionais de UI em Accreditations.tsx para incluir 'esporte'
 - [x] Atualizar menu lateral (DashboardLayout) para incluir 'esporte' nos itens de menu
 - [x] Atualizar label do perfil na Home.tsx para exibir 'Esporte'
+
+## Ajuste: Email e Telefone Opcionais no Cadastro de Colaboradores
+- [x] Tornar colunas email e phone nullable no schema (drizzle/schema.ts)
+- [x] Alterar colunas no banco via SQL (ALTER TABLE)
+- [x] Remover obrigatoriedade de email e phone no procedure create do routers.ts
+- [x] Remover obrigatoriedade de phone no procedure update do routers.ts
+- [x] Atualizar schema de validação createCollaboratorSchema no CollaboratorForm.tsx
+- [x] Remover asterisco (*) dos labels Telefone e Email no formulário
+- [x] Atualizar cabeçalho do template Excel (remover * de Email e Telefone)
+- [x] Atualizar instruções do template Excel (mover email/telefone para campos opcionais)
+- [x] Atualizar validação do parseCollaboratorsExcel (email e phone não são mais obrigatórios)

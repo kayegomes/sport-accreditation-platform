@@ -130,8 +130,8 @@ export const collaborators = mysqlTable("collaborators", {
   supplierId: int("supplierId").notNull(),
   name: varchar("name", { length: 255 }).notNull(),
   cpf: varchar("cpf", { length: 14 }).notNull(),
-  email: varchar("email", { length: 320 }).notNull(),
-  phone: varchar("phone", { length: 20 }).notNull(),
+  email: varchar("email", { length: 320 }),
+  phone: varchar("phone", { length: 20 }),
   photoUrl: text("photoUrl"), // URL da foto no S3
   defaultJobFunctionId: int("defaultJobFunctionId"), // Função padrão do colaborador
   vehicleInfo: text("vehicleInfo"), // Informações de veículo (se aplicável)

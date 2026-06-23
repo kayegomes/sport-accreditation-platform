@@ -38,8 +38,8 @@ const createCollaboratorSchema = z.object({
   supplierId: z.number().optional(),
   name: z.string().min(3, "Nome deve ter pelo menos 3 caracteres"),
   cpf: z.string().regex(/^\d{11}$/, "CPF deve conter 11 dígitos"),
-  email: z.string().email("Email inválido"),
-  phone: z.string().min(10, "Telefone inválido"),
+  email: z.string().email("Email inválido").optional().or(z.literal("")),
+  phone: z.string().optional().or(z.literal("")),
   jobFunctionId: z.number().optional(),
   vehicleInfo: z.string().optional(),
   access: z.string().optional(),
@@ -322,7 +322,7 @@ export function CollaboratorForm({ open, onOpenChange, collaborator }: Collabora
                 name="phone"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Telefone {!isEditing && "*"}</FormLabel>
+                    <FormLabel>Telefone</FormLabel>
                     <FormControl>
                       <Input placeholder="11999999999" {...field} />
                     </FormControl>
@@ -337,7 +337,7 @@ export function CollaboratorForm({ open, onOpenChange, collaborator }: Collabora
               name="email"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Email {!isEditing && "*"}</FormLabel>
+                  <FormLabel>Email</FormLabel>
                   <FormControl>
                     <Input type="email" placeholder="joao@example.com" {...field} />
                   </FormControl>

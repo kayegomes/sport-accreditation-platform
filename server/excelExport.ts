@@ -350,8 +350,8 @@ export async function generateCollaboratorsTemplate(): Promise<{ url: string; fi
   worksheet.columns = [
     { header: 'Nome Completo *', key: 'name', width: 30 },
     { header: 'CPF *', key: 'cpf', width: 15 },
-    { header: 'Email *', key: 'email', width: 30 },
-    { header: 'Telefone *', key: 'phone', width: 15 },
+    { header: 'Email', key: 'email', width: 30 },
+    { header: 'Telefone', key: 'phone', width: 15 },
     { header: 'Função', key: 'jobFunction', width: 25 },
     { header: 'Fornecedor', key: 'supplierName', width: 30 },
     { header: 'Acesso', key: 'access', width: 20 },
@@ -388,10 +388,10 @@ export async function generateCollaboratorsTemplate(): Promise<{ url: string; fi
   instrSheet.addRow(['Campos obrigatórios (marcados com *):']);
   instrSheet.addRow(['  - Nome Completo: Nome completo do colaborador']);
   instrSheet.addRow(['  - CPF: Apenas números (11 dígitos), sem pontos ou traços']);
-  instrSheet.addRow(['  - Email: Endereço de e-mail válido']);
-  instrSheet.addRow(['  - Telefone: Apenas números, com DDD (ex: 11999999999)']);
   instrSheet.addRow(['']);
   instrSheet.addRow(['Campos opcionais:']);
+  instrSheet.addRow(['  - Email: Endereço de e-mail válido (opcional)']);
+  instrSheet.addRow(['  - Telefone: Apenas números, com DDD (ex: 11999999999) (opcional)']);
   instrSheet.addRow(['  - Função: Nome exato da função cadastrada no sistema']);
   instrSheet.addRow(['  - Fornecedor: Nome do fornecedor (para vincular o colaborador ao fornecedor correto)']);
   instrSheet.addRow(['  - Acesso: Tipo de acesso do colaborador']);
@@ -616,8 +616,8 @@ export async function parseVehiclesExcel(buffer: ArrayBuffer): Promise<{
  * Columns (matching CollaboratorForm.tsx labels):
  *   1: Nome Completo *
  *   2: CPF *
- *   3: Email *
- *   4: Telefone *
+ *   3: Email (opcional)
+ *   4: Telefone (opcional)
  *   5: Função (optional)
  *   6: Fornecedor (optional)
  *   7: Acesso (optional)
@@ -665,11 +665,11 @@ export async function parseCollaboratorsExcel(buffer: ArrayBuffer): Promise<{
     // Skip completely empty rows
     if (!name && !cpf && !email && !phone) return;
 
-    // Validate required fields
-    if (!name || !cpf || !email || !phone) {
+    // Validate required fields (only name and CPF are required)
+    if (!name || !cpf) {
       errors.push({
         row: rowNumber,
-        message: `Campos obrigatórios faltando (Nome Completo, CPF, Email, Telefone)`,
+        message: `Campos obrigatórios faltando (Nome Completo, CPF)`,
       });
       return;
     }
@@ -684,8 +684,8 @@ export async function parseCollaboratorsExcel(buffer: ArrayBuffer): Promise<{
       return;
     }
 
-    // Basic email validation
-    if (!email.includes('@')) {
+    // Basic email validation (only if provided)
+    if (email && !email.includes('@')) {
       errors.push({
         row: rowNumber,
         message: `Email inválido na linha ${rowNumber}: "${email}"`,
