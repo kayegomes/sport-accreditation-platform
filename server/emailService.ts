@@ -21,7 +21,7 @@ function getResend(): Resend | null {
   return new Resend(ENV.resendApiKey);
 }
 
-const FROM_EMAIL = 'credenciamento@avaliacaoequipe.site';
+const FROM_EMAIL = 'credenciamento@esporteglobo.site';
 const FROM_NAME = 'Esporte Globo Credenciamento';
 
 /**
