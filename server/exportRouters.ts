@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { protectedProcedure, router } from "./_core/trpc";
 import * as db from "./db";
-import { generateCollaboratorsExcel, generateAccreditationsExcel, parseCollaboratorsExcel, generateCollaboratorsTemplate, generateEventsTemplate, parseEventsExcel } from "./excelExport";
+import { generateCollaboratorsExcel, generateAccreditationsExcel, parseCollaboratorsExcel, generateCollaboratorsTemplate, generateEventsTemplate, parseEventsExcel, generateSuppliersTemplate, parseSuppliersExcel } from "./excelExport";
 import { storagePut } from "./storage";
 
 /**
@@ -321,6 +321,14 @@ export const exportRouter = router({
   downloadEventsTemplate: protectedProcedure
     .mutation(async () => {
       return await generateEventsTemplate();
+    }),
+
+  /**
+   * Download suppliers import template
+   */
+  downloadSuppliersTemplate: protectedProcedure
+    .mutation(async () => {
+      return await generateSuppliersTemplate();
     }),
 
   /**
@@ -680,6 +688,76 @@ export const batchImportRouter = router({
       return {
         success: errorCount === 0,
         totalRows: input.events.length,
+        successRows: successCount,
+        errorRows: errorCount,
+        errors: importErrors,
+      };
+    }),
+
+  /**
+   * Batch import suppliers from Excel
+   */
+  batchImportSuppliers: protectedProcedure
+    .input(z.object({
+      fileBuffer: z.string(), // Base64 encoded
+      fileName: z.string(),
+    }))
+    .mutation(async ({ input }) => {
+      // Decode base64 buffer
+      const buffer = Buffer.from(input.fileBuffer, 'base64');
+
+      // Parse Excel
+      const { data, errors } = await parseSuppliersExcel(buffer.buffer as ArrayBuffer);
+
+      if (errors.length > 0 && data.length === 0) {
+        return {
+          success: false,
+          totalRows: 0,
+          successRows: 0,
+          errorRows: errors.length,
+          errors,
+        };
+      }
+
+      let successCount = 0;
+      let errorCount = 0;
+      const importErrors: Array<{ row: number; name: string; error: string }> = [];
+
+      // Pre-load existing suppliers for duplicate check
+      const existingSuppliers = await db.getAllSuppliers();
+
+      for (let i = 0; i < data.length; i++) {
+        const row = data[i];
+        try {
+          // Check for duplicate by name (case-insensitive)
+          const duplicate = existingSuppliers.find(
+            (s: any) => s.name.toLowerCase().trim() === row.name.toLowerCase().trim()
+          );
+          if (duplicate) {
+            errorCount++;
+            importErrors.push({ row: i + 2, name: row.name, error: 'Fornecedor com este nome já existe' });
+            continue;
+          }
+
+          await db.createSupplier({
+            name: row.name,
+            cnpj: row.cnpj,
+            contactName: row.contactName,
+            contactEmail: row.contactEmail,
+            contactPhone: row.contactPhone,
+            active: true,
+          });
+
+          successCount++;
+        } catch (error: any) {
+          errorCount++;
+          importErrors.push({ row: i + 2, name: row.name, error: error.message });
+        }
+      }
+
+      return {
+        success: errorCount === 0,
+        totalRows: data.length,
         successRows: successCount,
         errorRows: errorCount,
         errors: importErrors,

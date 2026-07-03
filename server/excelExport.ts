@@ -894,3 +894,160 @@ export async function parseEventsExcel(buffer: ArrayBuffer): Promise<{
 
   return { data, errors };
 }
+
+/**
+ * Generate Excel TEMPLATE for suppliers batch import
+ */
+export async function generateSuppliersTemplate(): Promise<{ url: string; fileKey: string; fileName: string }> {
+  const workbook = new ExcelJS.Workbook();
+  const worksheet = workbook.addWorksheet('Fornecedores');
+
+  // Header row
+  worksheet.columns = [
+    { header: 'Nome *', key: 'name', width: 35 },
+    { header: 'CNPJ', key: 'cnpj', width: 20 },
+    { header: 'Nome do Contato', key: 'contactName', width: 30 },
+    { header: 'Email do Contato', key: 'contactEmail', width: 35 },
+    { header: 'Telefone do Contato', key: 'contactPhone', width: 20 },
+  ];
+
+  // Style header
+  const headerRow = worksheet.getRow(1);
+  headerRow.font = { bold: true, color: { argb: 'FFFFFFFF' } };
+  headerRow.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF217346' } };
+  headerRow.height = 22;
+
+  // Example row (row 2)
+  worksheet.addRow({
+    name: 'Empresa Exemplo LTDA',
+    cnpj: '12345678000195',
+    contactName: 'João Silva',
+    contactEmail: 'joao@empresa.com',
+    contactPhone: '11999999999',
+  });
+
+  const exampleRow = worksheet.getRow(2);
+  exampleRow.font = { italic: true, color: { argb: 'FF808080' } };
+
+  // Instructions sheet
+  const instrSheet = workbook.addWorksheet('Instruções');
+  instrSheet.getColumn(1).width = 90;
+  instrSheet.addRow(['INSTRUÇÕES PARA IMPORTAÇÃO DE FORNECEDORES EM LOTE']);
+  instrSheet.getRow(1).font = { bold: true, size: 14 };
+  instrSheet.addRow(['']);
+  instrSheet.addRow(['Campos obrigatórios (marcados com *):']);
+  instrSheet.addRow(['  - Nome: Nome completo ou razão social do fornecedor']);
+  instrSheet.addRow(['']);
+  instrSheet.addRow(['Campos opcionais:']);
+  instrSheet.addRow(['  - CNPJ: Apenas números (14 dígitos), sem pontos, barras ou traços']);
+  instrSheet.addRow(['  - Nome do Contato: Nome da pessoa de contato na empresa']);
+  instrSheet.addRow(['  - Email do Contato: Endereço de e-mail válido do contato']);
+  instrSheet.addRow(['  - Telefone do Contato: Apenas números, com DDD (ex: 11999999999)']);
+  instrSheet.addRow(['']);
+  instrSheet.addRow(['ATENÇÃO: Não altere o cabeçalho (linha 1). A linha 2 é um exemplo — você pode sobrescrevê-la com dados reais.']);
+  instrSheet.addRow(['Os dados começam a ser lidos a partir da linha 2. Linhas vazias são ignoradas automaticamente.']);
+  instrSheet.addRow(['Fornecedores com o mesmo nome serão ignorados (não duplicados).']);
+
+  const buffer = await workbook.xlsx.writeBuffer();
+  const ts = Date.now();
+  const fileName = `template_fornecedores_${ts}.xlsx`;
+  const fileKey = `templates/${fileName}`;
+  const { url } = await storagePut(fileKey, buffer as any, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+
+  return { url, fileKey, fileName };
+}
+
+/**
+ * Parse uploaded Excel file for batch import of suppliers
+ * Columns:
+ *   1: Nome *
+ *   2: CNPJ (opcional)
+ *   3: Nome do Contato (opcional)
+ *   4: Email do Contato (opcional)
+ *   5: Telefone do Contato (opcional)
+ * Row 1 = header (skipped)
+ * Row 2+ = data
+ */
+export async function parseSuppliersExcel(buffer: ArrayBuffer): Promise<{
+  data: Array<{
+    name: string;
+    cnpj?: string;
+    contactName?: string;
+    contactEmail?: string;
+    contactPhone?: string;
+  }>;
+  errors: Array<{ row: number; message: string }>;
+}> {
+  const workbook = new ExcelJS.Workbook();
+  await workbook.xlsx.load(buffer);
+
+  const worksheet = workbook.getWorksheet(1);
+  if (!worksheet) {
+    throw new Error('Planilha não encontrada');
+  }
+
+  const data: any[] = [];
+  const errors: Array<{ row: number; message: string }> = [];
+
+  worksheet.eachRow((row, rowNumber) => {
+    // Skip header row
+    if (rowNumber === 1) return;
+
+    const name = row.getCell(1).value?.toString().trim();
+    const cnpj = row.getCell(2).value?.toString().trim();
+    const contactName = row.getCell(3).value?.toString().trim();
+    const contactEmail = row.getCell(4).value?.toString().trim();
+    const contactPhone = row.getCell(5).value?.toString().trim();
+
+    // Skip completely empty rows
+    if (!name && !cnpj && !contactName && !contactEmail && !contactPhone) return;
+
+    // Validate required fields
+    if (!name) {
+      errors.push({
+        row: rowNumber,
+        message: `Campo obrigatório faltando (Nome) na linha ${rowNumber}`,
+      });
+      return;
+    }
+
+    // Basic CNPJ validation (14 digits, if provided)
+    if (cnpj) {
+      const cnpjClean = cnpj.replace(/\D/g, '');
+      if (cnpjClean.length !== 14) {
+        errors.push({
+          row: rowNumber,
+          message: `CNPJ inválido na linha ${rowNumber}: deve conter 14 dígitos (sem pontos, barras ou traços)`,
+        });
+        return;
+      }
+      data.push({
+        name,
+        cnpj: cnpjClean,
+        contactName: contactName || undefined,
+        contactEmail: contactEmail || undefined,
+        contactPhone: contactPhone || undefined,
+      });
+      return;
+    }
+
+    // Basic email validation (only if provided)
+    if (contactEmail && !contactEmail.includes('@')) {
+      errors.push({
+        row: rowNumber,
+        message: `Email inválido na linha ${rowNumber}: "${contactEmail}"`,
+      });
+      return;
+    }
+
+    data.push({
+      name,
+      cnpj: undefined,
+      contactName: contactName || undefined,
+      contactEmail: contactEmail || undefined,
+      contactPhone: contactPhone || undefined,
+    });
+  });
+
+  return { data, errors };
+}

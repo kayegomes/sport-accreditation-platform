@@ -588,3 +588,11 @@
 - [x] Atualizar cabeçalho do template Excel (remover * de Email e Telefone)
 - [x] Atualizar instruções do template Excel (mover email/telefone para campos opcionais)
 - [x] Atualizar validação do parseCollaboratorsExcel (email e phone não são mais obrigatórios)
+
+## Feature: Importação em Lote de Fornecedores
+- [x] Criar função `generateSuppliersTemplate` no excelExport.ts (template Excel com colunas: Nome*, CNPJ, Contato, Email, Telefone)
+- [x] Criar função `parseSuppliersExcel` no excelExport.ts (parser com validação de campos obrigatórios)
+- [x] Adicionar procedure `downloadSuppliersTemplate` no exportRouters.ts
+- [x] Adicionar procedure `batchImportSuppliers` no exportRouters.ts (recebe base64, chama parser, cria fornecedores)
+- [x] Adicionar botões "Template Excel" e "Importar Lote" na página Suppliers.tsx
+- [x] Implementar dialog de importação com feedback de erros/sucessos
