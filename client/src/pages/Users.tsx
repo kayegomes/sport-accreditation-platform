@@ -65,11 +65,11 @@ export default function UsersPage() {
   const utils = trpc.useUtils();
 
   const { data: users, isLoading } = trpc.users.list.useQuery(undefined, {
-    enabled: !authLoading && (currentUser?.role === "admin" || currentUser?.role === "tecnologia"),
+    enabled: !authLoading && currentUser?.role === "admin",
   });
 
   const { data: suppliers } = trpc.suppliers.list.useQuery(undefined, {
-    enabled: !authLoading && (currentUser?.role === "admin" || currentUser?.role === "tecnologia"),
+    enabled: !authLoading && currentUser?.role === "admin",
   });
 
   const createUser = trpc.auth.createUser.useMutation();
@@ -138,12 +138,12 @@ export default function UsersPage() {
     );
   }
 
-  if (currentUser?.role !== "admin" && currentUser?.role !== "tecnologia") {
+  if (currentUser?.role !== "admin") {
     return (
       <DashboardLayout>
         <Alert>
           <AlertCircle className="h-4 w-4" />
-          <AlertDescription>Acesso restrito a administradores e tecnologia.</AlertDescription>
+          <AlertDescription>Acesso restrito a administradores.</AlertDescription>
         </Alert>
       </DashboardLayout>
     );

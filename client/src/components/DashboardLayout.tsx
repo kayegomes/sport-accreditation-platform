@@ -32,7 +32,7 @@ const menuItems = [
   { icon: Users, label: "Colaboradores", path: "/colaboradores", roles: ['admin', 'tecnologia', 'fornecedor', 'esporte', 'consulta'] },
   { icon: UserCheck, label: "Credenciamentos", path: "/credenciamentos", roles: ['admin', 'tecnologia', 'fornecedor', 'esporte', 'consulta'] },
   { icon: Car, label: "Veículos", path: "/veiculos", roles: ['admin', 'tecnologia', 'fornecedor', 'esporte', 'consulta'] },
-  { icon: UserCog, label: "Usuários", path: "/usuarios", roles: ['admin', 'tecnologia'] },
+  { icon: UserCog, label: "Usuários", path: "/usuarios", roles: ['admin'] },
   { icon: Shield, label: "Acesso a Eventos", path: "/acesso-eventos", roles: ['admin', 'tecnologia'] },
   { icon: Building2, label: "Fornecedores", path: "/fornecedores", roles: ['admin', 'tecnologia'] },
   { icon: Briefcase, label: "Funções", path: "/funcoes", roles: ['admin'] },
