@@ -570,6 +570,7 @@ export const appRouter = router({
         cpf: z.string().min(11).optional(),
         email: z.string().email().optional(),
         phone: z.string().optional(),
+        supplierId: z.number().optional(),      // allow admin to change supplier
         photoUrl: z.string().optional(),
         photo: z.string().optional(),           // alias from CollaboratorForm
         defaultJobFunctionId: z.number().optional(),

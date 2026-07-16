@@ -596,3 +596,8 @@
 - [x] Adicionar procedure `batchImportSuppliers` no exportRouters.ts (recebe base64, chama parser, cria fornecedores)
 - [x] Adicionar botões "Template Excel" e "Importar Lote" na página Suppliers.tsx
 - [x] Implementar dialog de importação com feedback de erros/sucessos
+
+## Correção: Campo Fornecedor na Edição de Colaboradores (Admin)
+- [x] Adicionar `supplierId` no editCollaboratorSchema (opcional) no CollaboratorForm.tsx
+- [x] Exibir seletor de Fornecedor no modo edição somente para admin, pré-populado com o fornecedor atual
+- [x] Adicionar `supplierId` no input da procedure `collaborators.update` no routers.ts

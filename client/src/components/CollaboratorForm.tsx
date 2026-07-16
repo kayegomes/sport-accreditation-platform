@@ -52,6 +52,7 @@ const editCollaboratorSchema = z.object({
   cpf: z.string().regex(/^\d{11}$/, "CPF deve conter 11 dígitos").optional().or(z.literal("")),
   email: z.string().email("Email inválido").optional().or(z.literal("")),
   phone: z.string().min(10, "Telefone inválido").optional().or(z.literal("")),
+  supplierId: z.number().optional(),
   jobFunctionId: z.number().optional(),
   vehicleInfo: z.string().optional(),
   access: z.string().optional(),
@@ -120,6 +121,7 @@ export function CollaboratorForm({ open, onOpenChange, collaborator }: Collabora
         cpf: collaborator.cpf || "",
         email: collaborator.email || "",
         phone: collaborator.phone || "",
+        supplierId: collaborator.supplierId || undefined,
         jobFunctionId: collaborator.defaultJobFunctionId || collaborator.jobFunctionId || undefined,
         vehicleInfo: collaborator.vehicleInfo || "",
         access: collaborator.access || "",
@@ -248,14 +250,14 @@ export function CollaboratorForm({ open, onOpenChange, collaborator }: Collabora
         <Form {...form}>
           <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
 
-            {/* Seletor de fornecedor: visível apenas para admin/tecnologia no modo criação */}
-            {isAdmin && !isEditing && (
+            {/* Seletor de fornecedor: visível apenas para admin — no modo criação e na edição */}
+            {isAdmin && (
               <FormField
                 control={form.control}
                 name="supplierId"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Fornecedor *</FormLabel>
+                    <FormLabel>Fornecedor {!isEditing && "*"}</FormLabel>
                     <Select
                       onValueChange={(value) => field.onChange(Number(value))}
                       value={field.value?.toString()}
