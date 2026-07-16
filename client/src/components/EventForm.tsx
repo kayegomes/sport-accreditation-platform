@@ -37,7 +37,7 @@ const createEventSchema = z.object({
   name: z.string().min(3, "Nome deve ter pelo menos 3 caracteres"),
   eventDate: z.string().min(1, "Data do evento é obrigatória"),
   registrationDeadline: z.string().min(1, "Prazo de cadastro é obrigatório"),
-  credentialReleaseDate: z.string().min(1, "Data de liberação é obrigatória"),
+  credentialReleaseDate: z.string().min(1, "Data de fechamento é obrigatória"),
   location: z.string().optional(),
   confronto: z.string().optional(),
   wo: z.string().optional(),
@@ -51,7 +51,7 @@ const editEventSchema = z.object({
   name: z.string().min(3, "Nome deve ter pelo menos 3 caracteres").optional().or(z.literal("")),
   eventDate: z.string().min(1, "Data do evento é obrigatória").optional().or(z.literal("")),
   registrationDeadline: z.string().min(1, "Prazo de cadastro é obrigatório").optional().or(z.literal("")),
-  credentialReleaseDate: z.string().min(1, "Data de liberação é obrigatória").optional().or(z.literal("")),
+  credentialReleaseDate: z.string().min(1, "Data de fechamento é obrigatória").optional().or(z.literal("")),
   location: z.string().optional(),
   confronto: z.string().optional(),
   wo: z.string().optional(),
@@ -233,7 +233,7 @@ export function EventForm({ open, onOpenChange, event }: EventFormProps) {
                     </FormControl>
                     {!event && (
                       <FormDescription>
-                        Prazo e liberação serão calculados automaticamente
+                        Prazo e fechamento serão calculados automaticamente
                       </FormDescription>
                     )}
                     <FormMessage />
@@ -281,7 +281,7 @@ export function EventForm({ open, onOpenChange, event }: EventFormProps) {
                     <FormControl>
                       <Input type="date" {...field} />
                     </FormControl>
-                    <FormDescription>D-4 do evento (calculado automaticamente)</FormDescription>
+                    <FormDescription>Dia em que o aviso de encerramento é enviado por email (D-4)</FormDescription>
                     <FormMessage />
                   </FormItem>
                 )}
@@ -292,11 +292,11 @@ export function EventForm({ open, onOpenChange, event }: EventFormProps) {
                 name="credentialReleaseDate"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Liberação de Credenciais *</FormLabel>
+                    <FormLabel>Fechamento *</FormLabel>
                     <FormControl>
                       <Input type="date" {...field} />
                     </FormControl>
-                    <FormDescription>D-3 do evento (calculado automaticamente)</FormDescription>
+                    <FormDescription>Dia em que o evento fecha às 17h (D-3)</FormDescription>
                     <FormMessage />
                   </FormItem>
                 )}

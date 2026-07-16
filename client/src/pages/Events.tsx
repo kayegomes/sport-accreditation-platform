@@ -455,7 +455,7 @@ export default function Events() {
                     </div>
                     {event.credentialReleaseDate && (
                       <div>
-                        <p className="text-muted-foreground">Liberação de Credenciais</p>
+                        <p className="text-muted-foreground">Fechamento</p>
                         <p className="font-medium">
                           {formatDate(event.credentialReleaseDate)}
                         </p>

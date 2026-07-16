@@ -280,7 +280,7 @@ export async function sendD4Notification(eventId: number): Promise<void> {
 }
 
 /**
- * Send D-3 notification (credentials released)
+ * Send D-3 notification (event closing today at 17h)
  */
 export async function sendD3Notification(eventId: number): Promise<void> {
   const event = await db.getEventById(eventId);
@@ -291,28 +291,48 @@ export async function sendD3Notification(eventId: number): Promise<void> {
   for (const supplier of suppliers) {
     if (!supplier.contactEmail) continue;
 
-    const subject = `[Esporte Globo] Credenciais Liberadas - ${event.name}`;
-    const body = `
-Prezado(a) ${supplier.contactName || supplier.name},
+    const eventDateStr = event.eventDate instanceof Date
+      ? event.eventDate.toLocaleDateString('pt-BR')
+      : new Date(String(event.eventDate) + 'T12:00:00').toLocaleDateString('pt-BR');
+    const closingDateStr = event.credentialReleaseDate instanceof Date
+      ? event.credentialReleaseDate.toLocaleDateString('pt-BR')
+      : new Date(String(event.credentialReleaseDate) + 'T12:00:00').toLocaleDateString('pt-BR');
 
-As credenciais para o evento "${event.name}" foram liberadas!
+    const subject = `[Esporte Globo] FECHAMENTO HOJE às 17h - ${event.name}`;
+    const htmlBody = `
+<!DOCTYPE html><html><head><meta charset="utf-8"></head><body style="font-family:Arial,sans-serif;background:#f4f4f4;margin:0;padding:0">
+  <table width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:30px 10px">
+    <table width="600" cellpadding="0" cellspacing="0" style="background:#fff;border-radius:8px;overflow:hidden;box-shadow:0 2px 8px rgba(0,0,0,.1)">
+      <tr><td style="background:#1a1a2e;padding:24px 40px">
+        <h1 style="margin:0;color:#fff;font-size:22px">🔒 FECHAMENTO HOJE ÀS 17H</h1>
+      </td></tr>
+      <tr><td style="padding:32px 40px">
+        <p style="margin:0 0 16px">Prezado(a) <strong>${supplier.contactName || supplier.name}</strong>,</p>
+        <p style="margin:0 0 24px;color:#555">O evento abaixo <strong>fecha hoje às 17h</strong>. Após esse horário, não serão aceitas novas solicitações de credenciamento.</p>
+        <table width="100%" cellpadding="12" cellspacing="0" style="background:#f8fafc;border-radius:6px;border:1px solid #e2e8f0;margin-bottom:24px">
+          <tr><td width="40%" style="color:#64748b;font-size:13px">Evento</td><td style="font-weight:bold">${event.name}</td></tr>
+          ${event.confronto ? `<tr><td style="color:#64748b;font-size:13px">Confronto</td><td>${event.confronto}</td></tr>` : ''}
+          <tr><td style="color:#64748b;font-size:13px">Data do Evento</td><td>${eventDateStr}</td></tr>
+          <tr><td style="color:#64748b;font-size:13px">Local</td><td>${event.location || 'A definir'}</td></tr>
+          <tr><td style="color:#64748b;font-size:13px;font-weight:bold">Fechamento</td><td style="font-weight:bold">${closingDateStr} às 17h</td></tr>
+        </table>
+        <p style="margin:0 0 24px">Acesse o sistema para verificar o status dos seus credenciamentos.</p>
+      </td></tr>
+      <tr><td style="background:#f8fafc;padding:20px 40px;border-top:1px solid #e2e8f0;text-align:center">
+        <p style="margin:0;color:#94a3b8;font-size:12px">© ${new Date().getFullYear()} Esporte Globo · Plataforma de Credenciamento</p>
+      </td></tr>
+    </table>
+  </td></tr></table>
+</body></html>`.trim();
 
-Detalhes do Evento:
-- Nome: ${event.name}
-- Data do Evento: ${new Date(event.eventDate).toLocaleDateString('pt-BR')}
-- Local: ${event.location || 'A definir'}
-
-Você pode acessar o sistema para visualizar e imprimir as credenciais dos colaboradores aprovados.
-
-Atenciosamente,
-Equipe Esporte Globo
-    `.trim();
+    const body = `Prezado(a) ${supplier.contactName || supplier.name},\n\nATENÇÃO: O evento "${event.name}" fecha HOJE às 17h (${closingDateStr}).\n\nEvento: ${event.name}\nData: ${eventDateStr}\nLocal: ${event.location || 'A definir'}\nFechamento: ${closingDateStr} às 17h\n\nAcesse o sistema para verificar o status dos seus credenciamentos.\n\nAtenciosamente,\nEquipe Esporte Globo`;
 
     await sendEmail({
       to: supplier.contactEmail,
       toName: supplier.contactName || supplier.name,
       subject,
       body,
+      htmlBody,
       eventId,
       notificationType: 'D3_CREDENTIALS_RELEASED',
     });

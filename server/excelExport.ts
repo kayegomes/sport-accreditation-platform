@@ -722,7 +722,7 @@ export async function generateEventsTemplate(): Promise<{ url: string; fileKey: 
     { header: 'Local', key: 'location', width: 30 },
     { header: 'Confronto', key: 'confronto', width: 30 },
     { header: 'Prazo de Cadastro * (DD/MM/AAAA)', key: 'registrationDeadline', width: 34 },
-    { header: 'Liberação de Credenciais * (DD/MM/AAAA)', key: 'credentialReleaseDate', width: 38 },
+    { header: 'Fechamento * (DD/MM/AAAA)', key: 'credentialReleaseDate', width: 28 },
     { header: 'WO', key: 'wo', width: 15 },
     { header: 'Federação', key: 'federation', width: 20 },
     { header: 'Tipo de Evento', key: 'eventType', width: 20 },
@@ -762,7 +762,7 @@ export async function generateEventsTemplate(): Promise<{ url: string; fileKey: 
   instrSheet.addRow(['  - Nome do Evento: Nome completo do evento']);
   instrSheet.addRow(['  - Data do Evento: Data no formato DD/MM/AAAA (ex: 09/06/2026)']);
   instrSheet.addRow(['  - Prazo de Cadastro: Data limite para solicitações (D-4 do evento, formato DD/MM/AAAA)']);
-  instrSheet.addRow(['  - Prazo de Aprovação: Data de liberação de credenciais (formato DD/MM/AAAA)']);
+  instrSheet.addRow(['  - Fechamento: Dia em que o evento fecha às 17h (D-3 do evento, formato DD/MM/AAAA)']);
   instrSheet.addRow(['']);
   instrSheet.addRow(['Campos opcionais:']);
   instrSheet.addRow(['  - Local: Endereço/nome do local do evento']);
@@ -840,7 +840,7 @@ export async function parseEventsExcel(buffer: ArrayBuffer): Promise<{
     if (rowNumber <= 1) return;
 
     // Column order matches the template:
-    // 1=Nome, 2=Data, 3=Local, 4=Confronto, 5=Prazo Cadastro, 6=Liberação, 7=WO, 8=Federação, 9=Tipo, 10=Observações
+    // 1=Nome, 2=Data, 3=Local, 4=Confronto, 5=Prazo Cadastro, 6=Fechamento, 7=WO, 8=Federação, 9=Tipo, 10=Observações
     const name = row.getCell(1).value?.toString().trim();
     const eventDateRaw = row.getCell(2).value;
     const location = row.getCell(3).value?.toString().trim() || undefined;
