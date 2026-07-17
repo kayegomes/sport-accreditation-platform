@@ -601,3 +601,11 @@
 - [x] Adicionar `supplierId` no editCollaboratorSchema (opcional) no CollaboratorForm.tsx
 - [x] Exibir seletor de Fornecedor no modo edição somente para admin, pré-populado com o fornecedor atual
 - [x] Adicionar `supplierId` no input da procedure `collaborators.update` no routers.ts
+
+## Correção: Restrição de Colaboradores por Fornecedor (Tecnologia e Esporte)
+- [x] Corrigir `collaborators.list`: tecnologia agora filtra por supplierId (igual a fornecedor/esporte); somente admin vê todos
+- [x] Corrigir `collaborators.getById`: tecnologia incluída na verificação de ownership
+- [x] Corrigir `collaborators.search`: tecnologia incluída no filtro por supplierId
+- [x] Corrigir `collaborators.update`: tecnologia incluída na verificação de ownership
+- [x] Corrigir `collaborators.delete`: tecnologia incluída na verificação de ownership
+- [x] Corrigir `collaborators.create`: tecnologia usa supplierId próprio (não pode criar para outro fornecedor)

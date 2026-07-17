@@ -474,8 +474,9 @@ export const appRouter = router({
   
   collaborators: router({
     list: protectedProcedure.query(async ({ ctx }) => {
-      // Admin and tecnologia see all, fornecedor sees only their own
-      if (ctx.user.role === 'admin' || ctx.user.role === 'consulta' || ctx.user.role === 'tecnologia') {
+      // Only admin sees all collaborators
+      // fornecedor, esporte and tecnologia see only their own supplier's collaborators
+      if (ctx.user.role === 'admin') {
         return await db.getAllCollaborators();
       } else if (ctx.user.supplierId) {
         return await db.getCollaboratorsBySupplier(ctx.user.supplierId);
@@ -488,8 +489,8 @@ export const appRouter = router({
       .query(async ({ input, ctx }) => {
         const collaborator = await db.getCollaboratorById(input.id);
         
-        // Fornecedor/Esporte can only see their own collaborators
-        if ((ctx.user.role === 'fornecedor' || ctx.user.role === 'esporte') && collaborator?.supplierId !== ctx.user.supplierId) {
+        // Fornecedor/Esporte/Tecnologia can only see their own collaborators
+        if ((ctx.user.role === 'fornecedor' || ctx.user.role === 'esporte' || ctx.user.role === 'tecnologia') && collaborator?.supplierId !== ctx.user.supplierId) {
           throw new TRPCError({ code: 'FORBIDDEN' });
         }
         
@@ -511,8 +512,8 @@ export const appRouter = router({
       .query(async ({ input, ctx }) => {
         const filters = { ...input };
         
-        // Fornecedor/Esporte can only search their own collaborators
-        if ((ctx.user.role === 'fornecedor' || ctx.user.role === 'esporte') && ctx.user.supplierId) {
+        // Fornecedor/Esporte/Tecnologia can only search their own collaborators
+        if ((ctx.user.role === 'fornecedor' || ctx.user.role === 'esporte' || ctx.user.role === 'tecnologia') && ctx.user.supplierId) {
           (filters as any).supplierId = ctx.user.supplierId;
         }
         
@@ -532,10 +533,10 @@ export const appRouter = router({
         access: z.string().optional(),
       }))
       .mutation(async ({ input, ctx }) => {
-        // Fornecedor can only create for their own supplier
-        // Admin/tecnologia can pass supplierId explicitly
+        // Fornecedor/Esporte/Tecnologia can only create for their own supplier
+        // Admin can pass supplierId explicitly
         let supplierId = input.supplierId;
-        if (ctx.user.role === 'fornecedor' || ctx.user.role === 'esporte') {
+        if (ctx.user.role === 'fornecedor' || ctx.user.role === 'esporte' || ctx.user.role === 'tecnologia') {
           if (!ctx.user.supplierId) {
             throw new TRPCError({ code: 'BAD_REQUEST', message: 'Usuário não vinculado a fornecedor' });
           }
@@ -582,8 +583,8 @@ export const appRouter = router({
       .mutation(async ({ input, ctx }) => {
         const { id, photo, jobFunctionId, ...rest } = input;
         
-        // Verify ownership for fornecedor
-        if (ctx.user.role === 'fornecedor' || ctx.user.role === 'esporte') {
+        // Verify ownership for non-admin roles
+        if (ctx.user.role === 'fornecedor' || ctx.user.role === 'esporte' || ctx.user.role === 'tecnologia') {
           const collaborator = await db.getCollaboratorById(id);
           if (collaborator?.supplierId !== ctx.user.supplierId) {
             throw new TRPCError({ code: 'FORBIDDEN' });
@@ -612,8 +613,8 @@ export const appRouter = router({
     delete: fornecedorProcedure
       .input(z.object({ id: z.number() }))
       .mutation(async ({ input, ctx }) => {
-        // Verify ownership for fornecedor
-        if (ctx.user.role === 'fornecedor' || ctx.user.role === 'esporte') {
+        // Verify ownership for non-admin roles
+        if (ctx.user.role === 'fornecedor' || ctx.user.role === 'esporte' || ctx.user.role === 'tecnologia') {
           const collaborator = await db.getCollaboratorById(input.id);
           if (collaborator?.supplierId !== ctx.user.supplierId) {
             throw new TRPCError({ code: 'FORBIDDEN' });
