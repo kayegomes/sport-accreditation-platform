@@ -609,3 +609,10 @@
 - [x] Corrigir `collaborators.update`: tecnologia incluída na verificação de ownership
 - [x] Corrigir `collaborators.delete`: tecnologia incluída na verificação de ownership
 - [x] Corrigir `collaborators.create`: tecnologia usa supplierId próprio (não pode criar para outro fornecedor)
+
+## Correção: Visibilidade de Colaboradores para Perfil Esporte
+- [x] Adicionar coluna `createdByRole` na tabela `collaborators` no schema e banco
+- [x] Gravar `createdByRole` ao criar colaborador (procedure create)
+- [x] Ajustar `collaborators.list`: perfil Esporte vê colaboradores criados por Esporte ou ADM
+- [x] Ajustar `collaborators.getById` e `collaborators.search` para a mesma regra
+- [x] Atualizar `searchCollaborators` no db.ts para suportar filtro por createdByRoles

@@ -137,6 +137,7 @@ export const collaborators = mysqlTable("collaborators", {
   vehicleInfo: text("vehicleInfo"), // Informações de veículo (se aplicável)
   access: varchar("access", { length: 255 }), // Área de acesso (ex: Área de Transmissão)
   active: boolean("active").default(true).notNull(),
+  createdByRole: varchar("createdByRole", { length: 50 }), // Role do usuário que criou o colaborador
   createdAt: timestamp("createdAt").defaultNow().notNull(),
   updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
 }, (table) => ({

@@ -474,10 +474,13 @@ export const appRouter = router({
   
   collaborators: router({
     list: protectedProcedure.query(async ({ ctx }) => {
-      // Only admin sees all collaborators
-      // fornecedor, esporte and tecnologia see only their own supplier's collaborators
+      // Admin sees all
+      // Esporte sees collaborators created by 'esporte' or 'admin' roles
+      // Fornecedor/Tecnologia see only their own supplier's collaborators
       if (ctx.user.role === 'admin') {
         return await db.getAllCollaborators();
+      } else if (ctx.user.role === 'esporte') {
+        return await db.getCollaboratorsByCreatedByRoles(['esporte', 'admin']);
       } else if (ctx.user.supplierId) {
         return await db.getCollaboratorsBySupplier(ctx.user.supplierId);
       }
@@ -489,9 +492,16 @@ export const appRouter = router({
       .query(async ({ input, ctx }) => {
         const collaborator = await db.getCollaboratorById(input.id);
         
-        // Fornecedor/Esporte/Tecnologia can only see their own collaborators
-        if ((ctx.user.role === 'fornecedor' || ctx.user.role === 'esporte' || ctx.user.role === 'tecnologia') && collaborator?.supplierId !== ctx.user.supplierId) {
-          throw new TRPCError({ code: 'FORBIDDEN' });
+        // Fornecedor/Tecnologia can only see their own supplier's collaborators
+        // Esporte can see collaborators created by 'esporte' or 'admin'
+        if (ctx.user.role === 'fornecedor' || ctx.user.role === 'tecnologia') {
+          if (collaborator?.supplierId !== ctx.user.supplierId) {
+            throw new TRPCError({ code: 'FORBIDDEN' });
+          }
+        } else if (ctx.user.role === 'esporte') {
+          if (collaborator?.createdByRole !== 'esporte' && collaborator?.createdByRole !== 'admin') {
+            throw new TRPCError({ code: 'FORBIDDEN' });
+          }
         }
         
         return collaborator;
@@ -512,9 +522,12 @@ export const appRouter = router({
       .query(async ({ input, ctx }) => {
         const filters = { ...input };
         
-        // Fornecedor/Esporte/Tecnologia can only search their own collaborators
-        if ((ctx.user.role === 'fornecedor' || ctx.user.role === 'esporte' || ctx.user.role === 'tecnologia') && ctx.user.supplierId) {
+        // Fornecedor/Tecnologia can only search their own supplier's collaborators
+        // Esporte searches among collaborators created by 'esporte' or 'admin'
+        if ((ctx.user.role === 'fornecedor' || ctx.user.role === 'tecnologia') && ctx.user.supplierId) {
           (filters as any).supplierId = ctx.user.supplierId;
+        } else if (ctx.user.role === 'esporte') {
+          (filters as any).createdByRoles = ['esporte', 'admin'];
         }
         
         return await db.searchCollaborators(filters);
@@ -557,6 +570,7 @@ export const appRouter = router({
           ...input,
           supplierId,
           active: true,
+          createdByRole: ctx.user.role, // Grava o role do criador para controle de visibilidade
         });
         
         await logAction(ctx.user.id, ctx.user.name, 'CREATE', 'COLLABORATOR', undefined, input, ctx.req);
