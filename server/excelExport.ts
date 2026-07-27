@@ -146,7 +146,7 @@ export async function generateAccreditationsExcel(
     });
     worksheet.addImage(logoId, {
       tl: { col: 0, row: 0 } as any,
-      br: { col: 1, row: 3 } as any, // Logo menor: ocupa apenas cols A-B, rows 1-3
+      br: { col: 2, row: 3 } as any, // Logo intermediária: 2 colunas x 3 linhas
       editAs: 'oneCell',
     });
   } catch (_e) {
