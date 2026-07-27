@@ -616,3 +616,8 @@
 - [x] Ajustar `collaborators.list`: perfil Esporte vê colaboradores criados por Esporte ou ADM
 - [x] Ajustar `collaborators.getById` e `collaborators.search` para a mesma regra
 - [x] Atualizar `searchCollaborators` no db.ts para suportar filtro por createdByRoles
+
+## Padronização: Textos em Caixa Alta
+- [x] Aplicar text-transform: uppercase global no CSS (index.css) para todos os textos do sistema
+- [x] Ajustar export Excel de credenciamentos: reduzir tamanho da logo SporTV (br: col 1, row 3)
+- [x] Ajustar export Excel de credenciamentos: padronizar textos em maiúsculo nos dados de pessoas e veículos

@@ -146,7 +146,7 @@ export async function generateAccreditationsExcel(
     });
     worksheet.addImage(logoId, {
       tl: { col: 0, row: 0 } as any,
-      br: { col: 2, row: 4 } as any,
+      br: { col: 1, row: 3 } as any, // Logo menor: ocupa apenas cols A-B, rows 1-3
       editAs: 'oneCell',
     });
   } catch (_e) {
@@ -207,11 +207,11 @@ export async function generateAccreditationsExcel(
   accreditations.forEach((acc, index) => {
     const rowIndex = 7 + index;
     const values = [
-      acc.supplierName,
-      acc.collaboratorName,
+      (acc.supplierName || '').toUpperCase(),
+      (acc.collaboratorName || '').toUpperCase(),
       acc.collaboratorCPF,
-      acc.jobFunctionName,
-      acc.access || '',
+      (acc.jobFunctionName || '').toUpperCase(),
+      (acc.access || '').toUpperCase(),
     ];
     values.forEach((val, i) => {
       const cell = worksheet.getCell(`${peopleCols[i]}${rowIndex}`);
@@ -270,11 +270,11 @@ export async function generateAccreditationsExcel(
     vehicles.forEach((veh, index) => {
       const rowIndex = vehiclesStartRow + 1 + index;
       const values = [
-        veh.supplierName,
-        veh.model,
-        veh.plate,
-        veh.color,
-        veh.arrivalDateTime || '',
+        (veh.supplierName || '').toUpperCase(),
+        (veh.model || '').toUpperCase(),
+        (veh.plate || '').toUpperCase(),
+        (veh.color || '').toUpperCase(),
+        (veh.arrivalDateTime || '').toUpperCase(),
       ];
       values.forEach((val, i) => {
         const cell = worksheet.getCell(`${vehicleCols[i]}${rowIndex}`);
