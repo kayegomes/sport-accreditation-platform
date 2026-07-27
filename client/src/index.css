@@ -116,10 +116,10 @@
 @layer base {
   * {
     @apply border-border outline-ring/50;
+    text-transform: uppercase;
   }
   body {
     @apply bg-background text-foreground;
-    text-transform: uppercase;
   }
   button:not(:disabled),
   [role="button"]:not([aria-disabled="true"]),
