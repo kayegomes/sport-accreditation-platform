@@ -1,4 +1,4 @@
-import { eq, and, desc, sql, inArray, like, or } from "drizzle-orm";
+import { eq, and, desc, asc, sql, inArray, like, or } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/mysql2";
 import { 
   InsertUser, users,
@@ -238,7 +238,7 @@ export async function getEventById(id: number) {
 export async function getAllEvents() {
   const db = await getDb();
   if (!db) return [];
-  return await db.select().from(events).where(eq(events.active, true)).orderBy(desc(events.eventDate));
+  return await db.select().from(events).where(eq(events.active, true)).orderBy(asc(events.eventDate));
 }
 
 export async function getEventsByStatus(status: string) {
@@ -249,7 +249,7 @@ export async function getEventsByStatus(status: string) {
       eq(events.active, true),
       eq(events.status, status as any)
     ))
-    .orderBy(desc(events.eventDate));
+    .orderBy(asc(events.eventDate));
 }
 
 export async function updateEvent(id: number, data: Partial<InsertEvent>) {
@@ -289,7 +289,7 @@ export async function searchEvents(filters: {
     conditions.push(eq(events.eventType, filters.eventType));
   }
   
-  return await db.select().from(events).where(and(...conditions)).orderBy(desc(events.eventDate));
+  return await db.select().from(events).where(and(...conditions)).orderBy(asc(events.eventDate));
 }
 
 // ============================================================================
@@ -839,7 +839,7 @@ export async function getAccessibleEvents(userId: number, includePast: boolean =
     return await db.select()
       .from(events)
       .where(eq(events.active, true))
-      .orderBy(desc(events.eventDate));
+      .orderBy(asc(events.eventDate));
   }
   
   // External user - get events their supplier has access to
@@ -856,7 +856,7 @@ export async function getAccessibleEvents(userId: number, includePast: boolean =
       eq(events.active, true),
       inArray(events.id, eventIds)
     ))
-    .orderBy(desc(events.eventDate));
+    .orderBy(asc(events.eventDate));
 }
 
 // ============================================================================
