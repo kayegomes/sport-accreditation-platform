@@ -546,14 +546,19 @@ export const appRouter = router({
         access: z.string().optional(),
       }))
       .mutation(async ({ input, ctx }) => {
-        // Fornecedor/Esporte/Tecnologia can only create for their own supplier
-        // Admin can pass supplierId explicitly
+        // Fornecedor/Esporte: must use their own supplierId
+        // Tecnologia/Admin: can pass supplierId explicitly in input
         let supplierId = input.supplierId;
-        if (ctx.user.role === 'fornecedor' || ctx.user.role === 'esporte' || ctx.user.role === 'tecnologia') {
+        if (ctx.user.role === 'fornecedor' || ctx.user.role === 'esporte') {
           if (!ctx.user.supplierId) {
             throw new TRPCError({ code: 'BAD_REQUEST', message: 'Usuário não vinculado a fornecedor' });
           }
           supplierId = ctx.user.supplierId;
+        } else if (ctx.user.role === 'tecnologia') {
+          // Tecnologia can use their own supplierId if linked, or pass one explicitly
+          if (!supplierId && ctx.user.supplierId) {
+            supplierId = ctx.user.supplierId;
+          }
         }
         
         if (!supplierId) {
