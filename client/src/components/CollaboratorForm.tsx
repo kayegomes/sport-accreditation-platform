@@ -382,9 +382,24 @@ export function CollaboratorForm({ open, onOpenChange, collaborator }: Collabora
               render={({ field }) => (
                 <FormItem>
                   <FormLabel>Acesso</FormLabel>
-                  <FormControl>
-                    <Input placeholder="Ex: Área de Transmissão, Campo, Cabine" {...field} />
-                  </FormControl>
+                  <Select
+                    onValueChange={field.onChange}
+                    value={field.value || ""}
+                  >
+                    <FormControl>
+                      <SelectTrigger>
+                        <SelectValue placeholder="Selecione a área de acesso" />
+                      </SelectTrigger>
+                    </FormControl>
+                    <SelectContent>
+                      <SelectItem value="TV Compound">TV Compound</SelectItem>
+                      <SelectItem value="Cabine">Cabine</SelectItem>
+                      <SelectItem value="Tribuna">Tribuna</SelectItem>
+                      <SelectItem value="Campo">Campo</SelectItem>
+                      <SelectItem value="Zona Mista">Zona Mista</SelectItem>
+                      <SelectItem value="Todos">Todos</SelectItem>
+                    </SelectContent>
+                  </Select>
                   <FormDescription>Área de acesso do colaborador no evento</FormDescription>
                   <FormMessage />
                 </FormItem>

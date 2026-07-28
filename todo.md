@@ -631,3 +631,6 @@
 - [x] Botão X para limpar a busca rapidamente
 - [x] Atualizar `searchCollaborators` no db.ts para incluir join com suppliers (retorna supplierName)
 - [x] Respeitar restrições de visibilidade por perfil (esporte/tecnologia/fornecedor)
+
+## Melhoria: Campo Acesso com Opções Fixas
+- [x] Substituir campo de texto livre "Acesso" por Select com opções: TV Compound, Cabine, Tribuna, Campo, Zona Mista, Todos
