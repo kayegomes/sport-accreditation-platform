@@ -406,25 +406,6 @@ export function CollaboratorForm({ open, onOpenChange, collaborator }: Collabora
               )}
             />
 
-            <FormField
-              control={form.control}
-              name="vehicleInfo"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Informações do Veículo</FormLabel>
-                  <FormControl>
-                    <Textarea
-                      placeholder="Modelo, placa, cor (se aplicável)"
-                      className="resize-none"
-                      rows={2}
-                      {...field}
-                    />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-
             {/* Photo upload — replaces URL field */}
             <FormField
               control={form.control}
