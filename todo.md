@@ -639,3 +639,8 @@
 - [x] Remover colunas "Prazo de Cadastro" e "Fechamento" do template Excel de eventos
 - [x] Calcular automaticamente D-4 (Prazo de Cadastro) e D-3 (Fechamento) no parser a partir da Data do Evento
 - [x] Atualizar linha de exemplo e instruções do template para refletir os campos calculados automaticamente
+
+## Bug: Inconsistências Perfil Fornecedor
+- [ ] Dashboard fornecedor: mostrar apenas eventos vinculados e colaboradores cadastrados por ele
+- [ ] Aba Eventos: exibir apenas eventos vinculados ao fornecedor logado
+- [ ] Aba Credenciamentos: exibir apenas eventos vinculados ao fornecedor logado

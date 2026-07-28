@@ -538,7 +538,7 @@ export const appRouter = router({
         supplierId: z.number().optional(),
         name: z.string().min(1),
         cpf: z.string().min(11),
-        email: z.string().email().optional(),
+        email: z.union([z.string().email(), z.literal('')]).optional().transform(v => v === '' ? undefined : v),
         phone: z.string().optional(),
         photoUrl: z.string().optional(),
         defaultJobFunctionId: z.number().optional(),
@@ -583,7 +583,7 @@ export const appRouter = router({
         id: z.number(),
         name: z.string().min(1).optional(),
         cpf: z.string().min(11).optional(),
-        email: z.string().email().optional(),
+        email: z.union([z.string().email(), z.literal('')]).optional().transform(v => v === '' ? undefined : v),
         phone: z.string().optional(),
         supplierId: z.number().optional(),      // allow admin to change supplier
         photoUrl: z.string().optional(),
@@ -842,13 +842,33 @@ export const appRouter = router({
   // ==========================================================================
   
   dashboard: router({
-    stats: protectedProcedure.query(async () => {
-      const events = await db.getAllEvents();
-      const collaborators = await db.getAllCollaborators();
-      
+    stats: protectedProcedure.query(async ({ ctx }) => {
+      const role = ctx.user.role;
+      const supplierId = ctx.user.supplierId;
+      console.log('[Dashboard] userId:', ctx.user.id, 'role:', role, 'supplierId:', supplierId);
+
+      let events: Awaited<ReturnType<typeof db.getAllEvents>> = [];
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      let collaborators: any[] = [];
+
+      if (role === 'admin' || role === 'tecnologia') {
+        // Admin and tecnologia see all data
+        events = await db.getAllEvents();
+        collaborators = await db.getAllCollaborators();
+      } else if (role === 'fornecedor' || role === 'esporte') {
+        // Supplier/esporte sees only their linked events and their collaborators
+        events = await db.getAccessibleEvents(ctx.user.id, false, { role, supplierId });
+        collaborators = supplierId
+          ? await db.getCollaboratorsBySupplier(supplierId)
+          : [];
+      } else {
+        events = [];
+        collaborators = [];
+      }
+
       const activeEvents = events.filter(e => e.status === 'aberto' || e.status === 'em_verificacao');
       const completedEvents = events.filter(e => e.status === 'concluido');
-      
+
       return {
         totalEvents: events.length,
         activeEvents: activeEvents.length,

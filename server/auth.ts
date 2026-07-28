@@ -82,21 +82,28 @@ export async function loginWithEmailPassword(
   email: string,
   password: string
 ): Promise<User> {
-  const user = await db.getUserByEmail(email);
-  if (!user) {
+  // Fetch all accounts with this email (there may be duplicates from OAuth + local)
+  const allUsers = await db.getAllUsersByEmail(email);
+  if (!allUsers || allUsers.length === 0) {
     throw new Error("Credenciais inválidas");
   }
-  if (!user.active) {
+
+  // Try each account and find the one whose passwordHash matches
+  for (const candidate of allUsers) {
+    if (!candidate.active) continue;
+    if (!candidate.passwordHash) continue;
+    const valid = await verifyPassword(password, candidate.passwordHash);
+    if (valid) {
+      await db.updateUserProfile(candidate.id, { lastSignedIn: new Date() });
+      return candidate;
+    }
+  }
+
+  // Check if any account exists but is inactive
+  const hasInactive = allUsers.some(u => !u.active);
+  if (hasInactive && allUsers.every(u => !u.active)) {
     throw new Error("Conta desativada. Entre em contato com o administrador.");
   }
-  if (!user.passwordHash) {
-    throw new Error("Conta sem senha configurada. Entre em contato com o administrador.");
-  }
-  const valid = await verifyPassword(password, user.passwordHash);
-  if (!valid) {
-    throw new Error("Credenciais inválidas");
-  }
-  // Update lastSignedIn
-  await db.updateUserProfile(user.id, { lastSignedIn: new Date() });
-  return user;
+
+  throw new Error("Credenciais inválidas");
 }

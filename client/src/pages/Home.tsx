@@ -7,6 +7,21 @@ export default function Home() {
   const { user } = useAuth();
   const { data: stats, isLoading } = trpc.dashboard.stats.useQuery();
 
+  const isSupplierOrEsporte = user?.role === 'fornecedor' || user?.role === 'esporte';
+
+  const eventsLabel = isSupplierOrEsporte ? 'Eventos Liberados' : 'Total de Eventos';
+  const eventsSubtitle = isSupplierOrEsporte ? 'Eventos vinculados ao seu fornecedor' : 'Todos os eventos cadastrados';
+  const collaboratorsLabel = isSupplierOrEsporte ? 'Meus Colaboradores' : 'Total de Colaboradores';
+  const collaboratorsSubtitle = isSupplierOrEsporte ? 'Cadastrados pelo seu fornecedor' : 'Cadastrados no sistema';
+
+  const roleLabel: Record<string, string> = {
+    admin: 'Administrador',
+    tecnologia: 'Tecnologia',
+    fornecedor: 'Fornecedor',
+    esporte: 'Esporte',
+    consulta: 'Consulta',
+  };
+
   if (isLoading) {
     return (
       <div className="space-y-6">
@@ -30,13 +45,13 @@ export default function Home() {
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Total de Eventos</CardTitle>
+            <CardTitle className="text-sm font-medium">{eventsLabel}</CardTitle>
             <Calendar className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">{stats?.totalEvents || 0}</div>
             <p className="text-xs text-muted-foreground">
-              Todos os eventos cadastrados
+              {eventsSubtitle}
             </p>
           </CardContent>
         </Card>
@@ -69,13 +84,13 @@ export default function Home() {
 
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Total de Colaboradores</CardTitle>
+            <CardTitle className="text-sm font-medium">{collaboratorsLabel}</CardTitle>
             <Users className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">{stats?.totalCollaborators || 0}</div>
             <p className="text-xs text-muted-foreground">
-              Cadastrados no sistema
+              {collaboratorsSubtitle}
             </p>
           </CardContent>
         </Card>
@@ -94,7 +109,7 @@ export default function Home() {
               Sistema completo para gestão de credenciamento de colaboradores em eventos esportivos.
             </p>
             <div className="space-y-1">
-              <p className="text-sm"><strong>Perfil:</strong> {user?.role === 'admin' ? 'Administrador' : user?.role === 'tecnologia' ? 'Tecnologia' : user?.role === 'fornecedor' ? 'Fornecedor' : user?.role === 'esporte' ? 'Esporte' : 'Consulta'}</p>
+              <p className="text-sm"><strong>Perfil:</strong> {roleLabel[user?.role || ''] || user?.role}</p>
               <p className="text-sm"><strong>Email:</strong> {user?.email}</p>
             </div>
           </CardContent>

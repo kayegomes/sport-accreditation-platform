@@ -133,6 +133,12 @@ export async function getUserByEmail(email: string) {
   return result.length > 0 ? result[0] : undefined;
 }
 
+export async function getAllUsersByEmail(email: string) {
+  const db = await getDb();
+  if (!db) return [];
+  return await db.select().from(users).where(eq(users.email, email));
+}
+
 export async function getAllUsers() {
   const db = await getDb();
   if (!db) return [];

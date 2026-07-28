@@ -214,7 +214,7 @@ export const auditLogs = mysqlTable("audit_logs", {
   entityType: varchar("entityType", { length: 50 }).notNull(), // EVENT, COLLABORATOR, ACCREDITATION, etc
   entityId: int("entityId"),
   details: text("details"), // JSON com detalhes da alteração
-  ipAddress: varchar("ipAddress", { length: 45 }),
+  ipAddress: varchar("ipAddress", { length: 255 }),
   userAgent: text("userAgent"),
   createdAt: timestamp("createdAt").defaultNow().notNull(),
 }, (table) => ({
