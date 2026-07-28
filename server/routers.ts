@@ -474,10 +474,10 @@ export const appRouter = router({
   
   collaborators: router({
     list: protectedProcedure.query(async ({ ctx }) => {
-      // Admin sees all
+      // Admin/Tecnologia see all collaborators
       // Esporte sees collaborators created by 'esporte' or 'admin' roles
-      // Fornecedor/Tecnologia see only their own supplier's collaborators
-      if (ctx.user.role === 'admin') {
+      // Fornecedor sees only their own supplier's collaborators
+      if (ctx.user.role === 'admin' || ctx.user.role === 'tecnologia') {
         return await db.getAllCollaborators();
       } else if (ctx.user.role === 'esporte') {
         return await db.getCollaboratorsByCreatedByRoles(['esporte', 'admin']);
@@ -492,9 +492,10 @@ export const appRouter = router({
       .query(async ({ input, ctx }) => {
         const collaborator = await db.getCollaboratorById(input.id);
         
-        // Fornecedor/Tecnologia can only see their own supplier's collaborators
+        // Fornecedor can only see their own supplier's collaborators
+        // Tecnologia/Admin can see all
         // Esporte can see collaborators created by 'esporte' or 'admin'
-        if (ctx.user.role === 'fornecedor' || ctx.user.role === 'tecnologia') {
+        if (ctx.user.role === 'fornecedor') {
           if (collaborator?.supplierId !== ctx.user.supplierId) {
             throw new TRPCError({ code: 'FORBIDDEN' });
           }
@@ -522,9 +523,10 @@ export const appRouter = router({
       .query(async ({ input, ctx }) => {
         const filters = { ...input };
         
-        // Fornecedor/Tecnologia can only search their own supplier's collaborators
+        // Fornecedor can only search their own supplier's collaborators
+        // Tecnologia/Admin can search all
         // Esporte searches among collaborators created by 'esporte' or 'admin'
-        if ((ctx.user.role === 'fornecedor' || ctx.user.role === 'tecnologia') && ctx.user.supplierId) {
+        if (ctx.user.role === 'fornecedor' && ctx.user.supplierId) {
           (filters as any).supplierId = ctx.user.supplierId;
         } else if (ctx.user.role === 'esporte') {
           (filters as any).createdByRoles = ['esporte', 'admin'];
