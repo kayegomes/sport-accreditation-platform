@@ -447,12 +447,6 @@ export default function Events() {
                         <p className="font-medium">{event.eventType}</p>
                       </div>
                     )}
-                    <div>
-                      <p className="text-muted-foreground">Prazo de Cadastro</p>
-                      <p className="font-medium">
-                        {formatDate(event.registrationDeadline)}
-                      </p>
-                    </div>
                     {event.credentialReleaseDate && (
                       <div>
                         <p className="text-muted-foreground">Fechamento</p>
