@@ -1,5 +1,4 @@
 import { useAuth } from "@/_core/hooks/useAuth";
-import DashboardLayout from "@/components/DashboardLayout";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -223,27 +222,22 @@ export default function AuditLogs() {
 
   if (authLoading) {
     return (
-      <DashboardLayout>
         <div className="flex items-center justify-center h-96">
           <div className="text-muted-foreground">Carregando...</div>
         </div>
-      </DashboardLayout>
     );
   }
 
   if (user?.role !== "admin") {
     return (
-      <DashboardLayout>
         <Alert>
           <AlertCircle className="h-4 w-4" />
           <AlertDescription>Apenas administradores podem acessar os logs de auditoria.</AlertDescription>
         </Alert>
-      </DashboardLayout>
     );
   }
 
   return (
-    <DashboardLayout>
       <div className="space-y-6">
         <div>
           <h1 className="text-3xl font-bold">Histórico de Atividades</h1>
@@ -408,6 +402,5 @@ export default function AuditLogs() {
           </CardContent>
         </Card>
       </div>
-    </DashboardLayout>
   );
 }

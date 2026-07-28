@@ -1,6 +1,5 @@
 import { useState } from "react";
 import { useAuth } from "@/_core/hooks/useAuth";
-import DashboardLayout from "@/components/DashboardLayout";
 import { trpc } from "@/lib/trpc";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -234,7 +233,6 @@ export default function Vehicles() {
   const isReadOnly = user?.role === "consulta";
 
   return (
-    <DashboardLayout>
       <div className="space-y-6">
         {/* Header */}
         <div className="flex items-center justify-between">
@@ -615,6 +613,5 @@ export default function Vehicles() {
           </DialogContent>
         </Dialog>
       </div>
-    </DashboardLayout>
   );
 }

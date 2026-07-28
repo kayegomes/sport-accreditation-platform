@@ -1,7 +1,6 @@
 import { useState } from "react";
 import { trpc } from "@/lib/trpc";
 import { formatDate } from "@/lib/dateUtils";
-import DashboardLayout from "@/components/DashboardLayout";
 import {
   Card,
   CardContent,
@@ -46,7 +45,6 @@ export default function SupplierStatus() {
   const totalSuppliers = supplierStatusList?.length ?? 0;
 
   return (
-    <DashboardLayout>
       <div className="space-y-6">
         {/* Header */}
         <div className="flex items-center gap-3">
@@ -272,6 +270,5 @@ export default function SupplierStatus() {
           </Card>
         )}
       </div>
-    </DashboardLayout>
   );
 }

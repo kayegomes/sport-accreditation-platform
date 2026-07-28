@@ -1,5 +1,4 @@
 import { useAuth } from "@/_core/hooks/useAuth";
-import DashboardLayout from "@/components/DashboardLayout";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -130,27 +129,23 @@ export default function UsersPage() {
 
   if (authLoading) {
     return (
-      <DashboardLayout>
         <div className="flex items-center justify-center h-96">
           <div className="text-muted-foreground">Carregando...</div>
         </div>
-      </DashboardLayout>
     );
   }
 
   if (currentUser?.role !== "admin") {
     return (
-      <DashboardLayout>
         <Alert>
           <AlertCircle className="h-4 w-4" />
           <AlertDescription>Acesso restrito a administradores.</AlertDescription>
         </Alert>
-      </DashboardLayout>
     );
   }
 
   return (
-    <DashboardLayout>
+    <>
       <div className="space-y-6">
         <div className="flex items-start justify-between gap-4">
           <div>
@@ -488,6 +483,6 @@ export default function UsersPage() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </DashboardLayout>
+    </>
   );
 }

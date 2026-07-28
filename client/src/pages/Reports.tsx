@@ -14,7 +14,6 @@ import {
 } from "@/components/ui/select";
 import { toast } from "sonner";
 import { Download, FileSpreadsheet } from "lucide-react";
-import DashboardLayout from "@/components/DashboardLayout";
 
 export default function Reports() {
   const { user, loading: authLoading } = useAuth();
@@ -87,26 +86,21 @@ export default function Reports() {
 
   if (authLoading) {
     return (
-      <DashboardLayout>
         <div className="flex items-center justify-center h-64">
           <p>Carregando...</p>
         </div>
-      </DashboardLayout>
     );
   }
 
   if (!user) {
     return (
-      <DashboardLayout>
         <div className="flex items-center justify-center h-64">
           <p className="text-destructive">Acesso negado. Faça login para acessar esta página.</p>
         </div>
-      </DashboardLayout>
     );
   }
 
   return (
-    <DashboardLayout>
       <div className="space-y-6">
         <div>
           <h1 className="text-3xl font-bold">Relatórios Personalizados</h1>
@@ -235,6 +229,5 @@ export default function Reports() {
           </CardContent>
         </Card>
       </div>
-    </DashboardLayout>
   );
 }

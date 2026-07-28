@@ -25,7 +25,6 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
 import { Briefcase, Edit, Plus, Trash2 } from "lucide-react";
-import DashboardLayout from "@/components/DashboardLayout";
 
 export default function JobFunctions() {
   const { user, loading: authLoading } = useAuth();
@@ -137,26 +136,21 @@ export default function JobFunctions() {
 
   if (authLoading) {
     return (
-      <DashboardLayout>
         <div className="flex items-center justify-center h-64">
           <p>Carregando...</p>
         </div>
-      </DashboardLayout>
     );
   }
 
   if (user?.role !== "admin") {
     return (
-      <DashboardLayout>
         <div className="flex items-center justify-center h-64">
           <p className="text-destructive">Acesso negado. Apenas administradores podem acessar esta página.</p>
         </div>
-      </DashboardLayout>
     );
   }
 
   return (
-    <DashboardLayout>
       <div className="space-y-6">
         <div className="flex items-center justify-between">
           <div>
@@ -298,6 +292,5 @@ export default function JobFunctions() {
           </DialogContent>
         </Dialog>
       </div>
-    </DashboardLayout>
   );
 }

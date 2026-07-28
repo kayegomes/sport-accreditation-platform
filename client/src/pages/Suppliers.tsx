@@ -23,7 +23,6 @@ import {
 } from "@/components/ui/table";
 import { toast } from "sonner";
 import { Building2, Edit, Plus, Trash2, Download, Upload, CheckCircle, XCircle, AlertCircle } from "lucide-react";
-import DashboardLayout from "@/components/DashboardLayout";
 
 export default function Suppliers() {
   const { user, loading: authLoading } = useAuth();
@@ -217,26 +216,21 @@ export default function Suppliers() {
 
   if (authLoading) {
     return (
-      <DashboardLayout>
         <div className="flex items-center justify-center h-64">
           <p>Carregando...</p>
         </div>
-      </DashboardLayout>
     );
   }
 
   if (user?.role !== "admin" && user?.role !== "tecnologia") {
     return (
-      <DashboardLayout>
         <div className="flex items-center justify-center h-64">
           <p className="text-destructive">Acesso negado. Apenas administradores e tecnologia podem acessar esta página.</p>
         </div>
-      </DashboardLayout>
     );
   }
 
   return (
-    <DashboardLayout>
       <div className="space-y-6">
         <div className="flex items-center justify-between">
           <div>
@@ -554,6 +548,5 @@ export default function Suppliers() {
           </DialogContent>
         </Dialog>
       </div>
-    </DashboardLayout>
   );
 }
