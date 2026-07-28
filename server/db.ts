@@ -139,6 +139,12 @@ export async function getAllUsers() {
   return await db.select().from(users).orderBy(desc(users.createdAt));
 }
 
+export async function getUsersByRole(role: 'admin' | 'tecnologia' | 'fornecedor' | 'esporte' | 'consulta') {
+  const db = await getDb();
+  if (!db) return [];
+  return await db.select().from(users).where(eq(users.role, role));
+}
+
 export async function updateUserRole(userId: number, role: 'admin' | 'tecnologia' | 'fornecedor' | 'esporte' | 'consulta') {
   const db = await getDb();
   if (!db) return;

@@ -178,37 +178,63 @@ Equipe Esporte Globo
 
 /**
  * Send D-10 notification (registration opening)
+ * Only sends to: suppliers linked to the event + users with role 'tecnologia'
  */
 export async function sendD10Notification(eventId: number): Promise<void> {
   const event = await db.getEventById(eventId);
   if (!event) return;
 
-  const suppliers = await db.getAllSuppliers();
+  const eventDateStr = new Date(event.eventDate).toLocaleDateString('pt-BR');
+  const deadlineDateStr = new Date(event.registrationDeadline).toLocaleDateString('pt-BR');
+  const subject = `[Esporte Globo] Abertura de Cadastro - ${event.name}`;
 
-  for (const supplier of suppliers) {
+  // 1. Notify linked suppliers only
+  const linkedSuppliers = await db.getSuppliersForEvent(eventId);
+  for (const supplier of linkedSuppliers) {
     if (!supplier.contactEmail) continue;
-
-    const subject = `[Esporte Globo] Abertura de Cadastro - ${event.name}`;
-    const body = `
-Prezado(a) ${supplier.contactName || supplier.name},
+    const body = `Prezado(a) ${supplier.contactName || supplier.name},
 
 Informamos que o cadastro de colaboradores para o evento "${event.name}" está aberto.
 
 Detalhes do Evento:
 - Nome: ${event.name}
-- Data do Evento: ${new Date(event.eventDate).toLocaleDateString('pt-BR')}
+- Data do Evento: ${eventDateStr}
 - Local: ${event.location || 'A definir'}
-- Prazo de Cadastro: até ${new Date(event.registrationDeadline).toLocaleDateString('pt-BR')}
+- Prazo de Cadastro: até ${deadlineDateStr}
 
 Por favor, cadastre seus colaboradores através do sistema de credenciamento.
 
 Atenciosamente,
-Equipe Esporte Globo
-    `.trim();
-
+Equipe Esporte Globo`.trim();
     await sendEmail({
       to: supplier.contactEmail,
       toName: supplier.contactName || supplier.name,
+      subject,
+      body,
+      eventId,
+      notificationType: 'D10_OPENING',
+    });
+  }
+
+  // 2. Notify all users with role 'tecnologia'
+  const techUsers = await db.getUsersByRole('tecnologia');
+  for (const user of techUsers) {
+    if (!user.email) continue;
+    const body = `Prezado(a) ${user.name || user.email},
+
+Informamos que o cadastro de colaboradores para o evento "${event.name}" está aberto.
+
+Detalhes do Evento:
+- Nome: ${event.name}
+- Data do Evento: ${eventDateStr}
+- Local: ${event.location || 'A definir'}
+- Prazo de Cadastro: até ${deadlineDateStr}
+
+Atenciosamente,
+Equipe Esporte Globo`.trim();
+    await sendEmail({
+      to: user.email,
+      toName: user.name || undefined,
       subject,
       body,
       eventId,
@@ -224,22 +250,33 @@ export async function sendD4Notification(eventId: number): Promise<void> {
   const event = await db.getEventById(eventId);
   if (!event) return;
 
-  // Only notify suppliers explicitly linked to this event
-  const eventSuppliers = await db.getSuppliersForEvent(eventId);
-  const suppliersToNotify = eventSuppliers.length > 0 ? eventSuppliers : await db.getAllSuppliers();
+  const eventDateStr = event.eventDate instanceof Date
+    ? event.eventDate.toLocaleDateString('pt-BR')
+    : new Date(String(event.eventDate) + 'T12:00:00').toLocaleDateString('pt-BR');
+  const closingDateStr = event.credentialReleaseDate instanceof Date
+    ? event.credentialReleaseDate.toLocaleDateString('pt-BR')
+    : new Date(String(event.credentialReleaseDate) + 'T12:00:00').toLocaleDateString('pt-BR');
+  const subject = `[Esporte Globo] FECHAMENTO AMANHÃ ÀS 17H - ${event.name}`;
 
-  for (const supplier of suppliersToNotify) {
-    if (!supplier.contactEmail) continue;
+  // Build recipient list: linked suppliers + tecnologia users
+  type Recipient = { email: string; name: string };
+  const recipients: Recipient[] = [];
 
-    const eventDateStr = event.eventDate instanceof Date
-      ? event.eventDate.toLocaleDateString('pt-BR')
-      : new Date(String(event.eventDate) + 'T12:00:00').toLocaleDateString('pt-BR');
-    // D-4 email: sent today (registrationDeadline), warns that closing is TOMORROW (credentialReleaseDate) at 17h
-    const closingDateStr = event.credentialReleaseDate instanceof Date
-      ? event.credentialReleaseDate.toLocaleDateString('pt-BR')
-      : new Date(String(event.credentialReleaseDate) + 'T12:00:00').toLocaleDateString('pt-BR');
+  const linkedSuppliers = await db.getSuppliersForEvent(eventId);
+  for (const s of linkedSuppliers) {
+    if (s.contactEmail) recipients.push({ email: s.contactEmail, name: s.contactName || s.name });
+  }
+  const techUsers = await db.getUsersByRole('tecnologia');
+  for (const u of techUsers) {
+    if (u.email) recipients.push({ email: u.email, name: u.name || u.email });
+  }
 
-    const subject = `[Esporte Globo] FECHAMENTO AMANHÃ ÀS 17H - ${event.name}`;
+  if (recipients.length === 0) {
+    console.log(`[Email] No recipients for event ${eventId}, skipping D-4 notification.`);
+    return;
+  }
+
+  for (const recipient of recipients) {
     const htmlBody = `
 <!DOCTYPE html><html><head><meta charset="utf-8"></head><body style="font-family:Arial,sans-serif;background:#f4f4f4;margin:0;padding:0">
   <table width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:30px 10px">
@@ -248,7 +285,7 @@ export async function sendD4Notification(eventId: number): Promise<void> {
         <h1 style="margin:0;color:#fff;font-size:22px">⚠️ FECHAMENTO AMANHÃ ÀS 17H</h1>
       </td></tr>
       <tr><td style="padding:32px 40px">
-        <p style="margin:0 0 16px">Prezado(a) <strong>${supplier.contactName || supplier.name}</strong>,</p>
+        <p style="margin:0 0 16px">Prezado(a) <strong>${recipient.name}</strong>,</p>
         <p style="margin:0 0 24px;color:#555">O evento abaixo <strong>fecha amanhã às 17h</strong>. Após esse horário, não serão aceitas novas solicitações de credenciamento.</p>
         <table width="100%" cellpadding="12" cellspacing="0" style="background:#f8fafc;border-radius:6px;border:1px solid #e2e8f0;margin-bottom:24px">
           <tr><td width="40%" style="color:#64748b;font-size:13px">Evento</td><td style="font-weight:bold">${event.name}</td></tr>
@@ -266,11 +303,11 @@ export async function sendD4Notification(eventId: number): Promise<void> {
   </td></tr></table>
 </body></html>`.trim();
 
-    const body = `Prezado(a) ${supplier.contactName || supplier.name},\n\nATENÇÃO: O evento "${event.name}" fecha AMANHÃ ÀS 17H (${closingDateStr}).\n\nEvento: ${event.name}\nData: ${eventDateStr}\nLocal: ${event.location || 'A definir'}\nFechamento: ${closingDateStr} às 17h\n\nAcesse o sistema para finalizar os cadastros pendentes antes do fechamento.\n\nAtenciosamente,\nEquipe Esporte Globo`;
+    const body = `Prezado(a) ${recipient.name},\n\nATENÇÃO: O evento "${event.name}" fecha AMANHÃ ÀS 17H (${closingDateStr}).\n\nEvento: ${event.name}\nData: ${eventDateStr}\nLocal: ${event.location || 'A definir'}\nFechamento: ${closingDateStr} às 17h\n\nAcesse o sistema para finalizar os cadastros pendentes antes do fechamento.\n\nAtenciosamente,\nEquipe Esporte Globo`;
 
     await sendEmail({
-      to: supplier.contactEmail,
-      toName: supplier.contactName || supplier.name,
+      to: recipient.email,
+      toName: recipient.name,
       subject,
       body,
       htmlBody,
@@ -287,19 +324,33 @@ export async function sendD3Notification(eventId: number): Promise<void> {
   const event = await db.getEventById(eventId);
   if (!event) return;
 
-  const suppliers = await db.getAllSuppliers();
+  const eventDateStr = event.eventDate instanceof Date
+    ? event.eventDate.toLocaleDateString('pt-BR')
+    : new Date(String(event.eventDate) + 'T12:00:00').toLocaleDateString('pt-BR');
+  const closingDateStr = event.credentialReleaseDate instanceof Date
+    ? event.credentialReleaseDate.toLocaleDateString('pt-BR')
+    : new Date(String(event.credentialReleaseDate) + 'T12:00:00').toLocaleDateString('pt-BR');
+  const subject = `[Esporte Globo] FECHAMENTO HOJE às 17h - ${event.name}`;
 
-  for (const supplier of suppliers) {
-    if (!supplier.contactEmail) continue;
+  // Build recipient list: linked suppliers + tecnologia users
+  type Recipient = { email: string; name: string };
+  const recipients: Recipient[] = [];
 
-    const eventDateStr = event.eventDate instanceof Date
-      ? event.eventDate.toLocaleDateString('pt-BR')
-      : new Date(String(event.eventDate) + 'T12:00:00').toLocaleDateString('pt-BR');
-    const closingDateStr = event.credentialReleaseDate instanceof Date
-      ? event.credentialReleaseDate.toLocaleDateString('pt-BR')
-      : new Date(String(event.credentialReleaseDate) + 'T12:00:00').toLocaleDateString('pt-BR');
+  const linkedSuppliers = await db.getSuppliersForEvent(eventId);
+  for (const s of linkedSuppliers) {
+    if (s.contactEmail) recipients.push({ email: s.contactEmail, name: s.contactName || s.name });
+  }
+  const techUsers = await db.getUsersByRole('tecnologia');
+  for (const u of techUsers) {
+    if (u.email) recipients.push({ email: u.email, name: u.name || u.email });
+  }
 
-    const subject = `[Esporte Globo] FECHAMENTO HOJE às 17h - ${event.name}`;
+  if (recipients.length === 0) {
+    console.log(`[Email] No recipients for event ${eventId}, skipping D-3 notification.`);
+    return;
+  }
+
+  for (const recipient of recipients) {
     const htmlBody = `
 <!DOCTYPE html><html><head><meta charset="utf-8"></head><body style="font-family:Arial,sans-serif;background:#f4f4f4;margin:0;padding:0">
   <table width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:30px 10px">
@@ -308,7 +359,7 @@ export async function sendD3Notification(eventId: number): Promise<void> {
         <h1 style="margin:0;color:#fff;font-size:22px">🔒 FECHAMENTO HOJE ÀS 17H</h1>
       </td></tr>
       <tr><td style="padding:32px 40px">
-        <p style="margin:0 0 16px">Prezado(a) <strong>${supplier.contactName || supplier.name}</strong>,</p>
+        <p style="margin:0 0 16px">Prezado(a) <strong>${recipient.name}</strong>,</p>
         <p style="margin:0 0 24px;color:#555">O evento abaixo <strong>fecha hoje às 17h</strong>. Após esse horário, não serão aceitas novas solicitações de credenciamento.</p>
         <table width="100%" cellpadding="12" cellspacing="0" style="background:#f8fafc;border-radius:6px;border:1px solid #e2e8f0;margin-bottom:24px">
           <tr><td width="40%" style="color:#64748b;font-size:13px">Evento</td><td style="font-weight:bold">${event.name}</td></tr>
@@ -326,11 +377,11 @@ export async function sendD3Notification(eventId: number): Promise<void> {
   </td></tr></table>
 </body></html>`.trim();
 
-    const body = `Prezado(a) ${supplier.contactName || supplier.name},\n\nATENÇÃO: O evento "${event.name}" fecha HOJE às 17h (${closingDateStr}).\n\nEvento: ${event.name}\nData: ${eventDateStr}\nLocal: ${event.location || 'A definir'}\nFechamento: ${closingDateStr} às 17h\n\nAcesse o sistema para verificar o status dos seus credenciamentos.\n\nAtenciosamente,\nEquipe Esporte Globo`;
+    const body = `Prezado(a) ${recipient.name},\n\nATENÇÃO: O evento "${event.name}" fecha HOJE às 17h (${closingDateStr}).\n\nEvento: ${event.name}\nData: ${eventDateStr}\nLocal: ${event.location || 'A definir'}\nFechamento: ${closingDateStr} às 17h\n\nAcesse o sistema para verificar o status dos seus credenciamentos.\n\nAtenciosamente,\nEquipe Esporte Globo`;
 
     await sendEmail({
-      to: supplier.contactEmail,
-      toName: supplier.contactName || supplier.name,
+      to: recipient.email,
+      toName: recipient.name,
       subject,
       body,
       htmlBody,
