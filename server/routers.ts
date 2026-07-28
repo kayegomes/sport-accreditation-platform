@@ -474,11 +474,14 @@ export const appRouter = router({
   
   collaborators: router({
     list: protectedProcedure.query(async ({ ctx }) => {
-      // Admin/Tecnologia see all collaborators
+      // Admin sees all collaborators
+      // Tecnologia sees only collaborators they created (by userId)
       // Esporte sees collaborators created by 'esporte' or 'admin' roles
       // Fornecedor sees only their own supplier's collaborators
-      if (ctx.user.role === 'admin' || ctx.user.role === 'tecnologia') {
+      if (ctx.user.role === 'admin') {
         return await db.getAllCollaborators();
+      } else if (ctx.user.role === 'tecnologia') {
+        return await db.getCollaboratorsByCreatedBy(ctx.user.id);
       } else if (ctx.user.role === 'esporte') {
         return await db.getCollaboratorsByCreatedByRoles(['esporte', 'admin']);
       } else if (ctx.user.supplierId) {
@@ -493,10 +496,15 @@ export const appRouter = router({
         const collaborator = await db.getCollaboratorById(input.id);
         
         // Fornecedor can only see their own supplier's collaborators
-        // Tecnologia/Admin can see all
+        // Tecnologia can only see collaborators they created
+        // Admin can see all
         // Esporte can see collaborators created by 'esporte' or 'admin'
         if (ctx.user.role === 'fornecedor') {
           if (collaborator?.supplierId !== ctx.user.supplierId) {
+            throw new TRPCError({ code: 'FORBIDDEN' });
+          }
+        } else if (ctx.user.role === 'tecnologia') {
+          if (collaborator?.createdBy !== ctx.user.id) {
             throw new TRPCError({ code: 'FORBIDDEN' });
           }
         } else if (ctx.user.role === 'esporte') {
@@ -524,10 +532,13 @@ export const appRouter = router({
         const filters = { ...input };
         
         // Fornecedor can only search their own supplier's collaborators
-        // Tecnologia/Admin can search all
+        // Tecnologia searches only collaborators they created
+        // Admin can search all
         // Esporte searches among collaborators created by 'esporte' or 'admin'
         if (ctx.user.role === 'fornecedor' && ctx.user.supplierId) {
           (filters as any).supplierId = ctx.user.supplierId;
+        } else if (ctx.user.role === 'tecnologia') {
+          (filters as any).createdBy = ctx.user.id;
         } else if (ctx.user.role === 'esporte') {
           (filters as any).createdByRoles = ['esporte', 'admin'];
         }
@@ -578,6 +589,7 @@ export const appRouter = router({
           supplierId,
           active: true,
           createdByRole: ctx.user.role, // Grava o role do criador para controle de visibilidade
+          createdBy: ctx.user.id, // Grava o userId do criador para filtro de tecnologia
         });
         
         await logAction(ctx.user.id, ctx.user.name, 'CREATE', 'COLLABORATOR', undefined, input, ctx.req);
@@ -605,9 +617,14 @@ export const appRouter = router({
         const { id, photo, jobFunctionId, ...rest } = input;
         
         // Verify ownership for non-admin roles
-        if (ctx.user.role === 'fornecedor' || ctx.user.role === 'esporte' || ctx.user.role === 'tecnologia') {
+        if (ctx.user.role === 'fornecedor' || ctx.user.role === 'esporte') {
           const collaborator = await db.getCollaboratorById(id);
           if (collaborator?.supplierId !== ctx.user.supplierId) {
+            throw new TRPCError({ code: 'FORBIDDEN' });
+          }
+        } else if (ctx.user.role === 'tecnologia') {
+          const collaborator = await db.getCollaboratorById(id);
+          if (collaborator?.createdBy !== ctx.user.id) {
             throw new TRPCError({ code: 'FORBIDDEN' });
           }
         }
@@ -635,9 +652,14 @@ export const appRouter = router({
       .input(z.object({ id: z.number() }))
       .mutation(async ({ input, ctx }) => {
         // Verify ownership for non-admin roles
-        if (ctx.user.role === 'fornecedor' || ctx.user.role === 'esporte' || ctx.user.role === 'tecnologia') {
+        if (ctx.user.role === 'fornecedor' || ctx.user.role === 'esporte') {
           const collaborator = await db.getCollaboratorById(input.id);
           if (collaborator?.supplierId !== ctx.user.supplierId) {
+            throw new TRPCError({ code: 'FORBIDDEN' });
+          }
+        } else if (ctx.user.role === 'tecnologia') {
+          const collaborator = await db.getCollaboratorById(input.id);
+          if (collaborator?.createdBy !== ctx.user.id) {
             throw new TRPCError({ code: 'FORBIDDEN' });
           }
         }

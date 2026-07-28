@@ -381,12 +381,46 @@ export async function getAllCollaborators() {
       access: collaborators.access,
       active: collaborators.active,
       createdByRole: collaborators.createdByRole,
+      createdBy: collaborators.createdBy,
       createdAt: collaborators.createdAt,
       updatedAt: collaborators.updatedAt,
     })
     .from(collaborators)
     .leftJoin(suppliers, eq(collaborators.supplierId, suppliers.id))
     .where(eq(collaborators.active, true))
+    .orderBy(collaborators.name);
+  return rows;
+}
+
+// Retorna colaboradores criados por um usuário específico (por userId)
+export async function getCollaboratorsByCreatedBy(userId: number) {
+  const db = await getDb();
+  if (!db) return [];
+  const rows = await db
+    .select({
+      id: collaborators.id,
+      supplierId: collaborators.supplierId,
+      supplierName: suppliers.name,
+      name: collaborators.name,
+      cpf: collaborators.cpf,
+      email: collaborators.email,
+      phone: collaborators.phone,
+      photoUrl: collaborators.photoUrl,
+      defaultJobFunctionId: collaborators.defaultJobFunctionId,
+      vehicleInfo: collaborators.vehicleInfo,
+      access: collaborators.access,
+      active: collaborators.active,
+      createdByRole: collaborators.createdByRole,
+      createdBy: collaborators.createdBy,
+      createdAt: collaborators.createdAt,
+      updatedAt: collaborators.updatedAt,
+    })
+    .from(collaborators)
+    .leftJoin(suppliers, eq(collaborators.supplierId, suppliers.id))
+    .where(and(
+      eq(collaborators.active, true),
+      eq(collaborators.createdBy, userId)
+    ))
     .orderBy(collaborators.name);
   return rows;
 }
@@ -410,6 +444,7 @@ export async function getCollaboratorsByCreatedByRoles(roles: string[]) {
       access: collaborators.access,
       active: collaborators.active,
       createdByRole: collaborators.createdByRole,
+      createdBy: collaborators.createdBy,
       createdAt: collaborators.createdAt,
       updatedAt: collaborators.updatedAt,
     })
@@ -442,6 +477,7 @@ export async function searchCollaborators(filters: {
   cpf?: string;
   email?: string;
   createdByRoles?: string[];
+  createdBy?: number;
 }) {
   const db = await getDb();
   if (!db) return [];
@@ -453,6 +489,9 @@ export async function searchCollaborators(filters: {
   }
   if (filters.createdByRoles && filters.createdByRoles.length > 0) {
     conditions.push(inArray(collaborators.createdByRole, filters.createdByRoles));
+  }
+  if (filters.createdBy !== undefined) {
+    conditions.push(eq(collaborators.createdBy, filters.createdBy));
   }
   if (filters.name) {
     conditions.push(like(collaborators.name, `%${filters.name}%`));
@@ -479,6 +518,7 @@ export async function searchCollaborators(filters: {
       access: collaborators.access,
       active: collaborators.active,
       createdByRole: collaborators.createdByRole,
+      createdBy: collaborators.createdBy,
       createdAt: collaborators.createdAt,
       updatedAt: collaborators.updatedAt,
     })

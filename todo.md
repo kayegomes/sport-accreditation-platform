@@ -644,3 +644,13 @@
 - [ ] Dashboard fornecedor: mostrar apenas eventos vinculados e colaboradores cadastrados por ele
 - [ ] Aba Eventos: exibir apenas eventos vinculados ao fornecedor logado
 - [ ] Aba Credenciamentos: exibir apenas eventos vinculados ao fornecedor logado
+
+## Correção: Visibilidade de Colaboradores para Perfil Tecnologia
+- [x] Adicionar coluna `createdBy` (userId) na tabela `collaborators` no schema e banco
+- [x] Gravar `createdBy` ao criar colaborador (procedure create)
+- [x] Ajustar `collaborators.list`: perfil Tecnologia vê apenas colaboradores que ele mesmo criou (filtro por createdBy = userId)
+- [x] Ajustar `collaborators.getById`: tecnologia só pode ver colaborador se createdBy === userId
+- [x] Ajustar `collaborators.search`: tecnologia filtra por createdBy = userId
+- [x] Ajustar `collaborators.update` e `collaborators.delete`: tecnologia só pode editar/excluir se createdBy === userId
+- [x] Adicionar função `getCollaboratorsByCreatedBy(userId)` no db.ts
+- [x] Atualizar `searchCollaborators` no db.ts para suportar filtro por `createdBy`
