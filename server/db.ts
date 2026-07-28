@@ -1169,18 +1169,19 @@ export async function getSupplierAccreditationStatus(eventId: number) {
 // ============================================================================
 
 /**
- * Returns active events whose registrationDeadline is exactly tomorrow (D-4 alert).
+ * Returns active events whose credentialReleaseDate (fechamento, D-3) is exactly tomorrow.
+ * The D-4 alert email is sent today warning that closing (D-3) is tomorrow.
  * Uses SQL DATE comparison to avoid timezone issues.
  */
 export async function getEventsWithDeadlineTomorrow() {
   const db = await getDb();
   if (!db) return [];
-  // DATE(NOW()) + INTERVAL 1 DAY gives tomorrow's date in the DB server timezone
+  // Match events whose fechamento (D-3) is tomorrow
   return await db.select()
     .from(events)
     .where(and(
       eq(events.active, true),
-      sql`DATE(${events.registrationDeadline}) = DATE(DATE_ADD(NOW(), INTERVAL 1 DAY))`
+      sql`DATE(${events.credentialReleaseDate}) = DATE(DATE_ADD(NOW(), INTERVAL 1 DAY))`
     ));
 }
 
