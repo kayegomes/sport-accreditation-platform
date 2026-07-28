@@ -452,7 +452,29 @@ export async function searchCollaborators(filters: {
     conditions.push(like(collaborators.email, `%${filters.email}%`));
   }
   
-  return await db.select().from(collaborators).where(and(...conditions)).orderBy(collaborators.name);
+  const rows = await db
+    .select({
+      id: collaborators.id,
+      supplierId: collaborators.supplierId,
+      supplierName: suppliers.name,
+      name: collaborators.name,
+      cpf: collaborators.cpf,
+      email: collaborators.email,
+      phone: collaborators.phone,
+      photoUrl: collaborators.photoUrl,
+      defaultJobFunctionId: collaborators.defaultJobFunctionId,
+      vehicleInfo: collaborators.vehicleInfo,
+      access: collaborators.access,
+      active: collaborators.active,
+      createdByRole: collaborators.createdByRole,
+      createdAt: collaborators.createdAt,
+      updatedAt: collaborators.updatedAt,
+    })
+    .from(collaborators)
+    .leftJoin(suppliers, eq(collaborators.supplierId, suppliers.id))
+    .where(and(...conditions))
+    .orderBy(collaborators.name);
+  return rows;
 }
 
 // ============================================================================

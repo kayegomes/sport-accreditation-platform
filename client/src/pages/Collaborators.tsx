@@ -1,25 +1,66 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { trpc } from "@/lib/trpc";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Plus, Edit, Trash2, User, Upload, FileSpreadsheet } from "lucide-react";
+import { Input } from "@/components/ui/input";
+import { Plus, Edit, Trash2, User, Upload, FileSpreadsheet, Search, X } from "lucide-react";
 import { toast } from "sonner";
 import { CollaboratorForm } from "@/components/CollaboratorForm";
 
+// Hook de debounce para evitar requisições a cada tecla pressionada
+function useDebounce<T>(value: T, delay: number): T {
+  const [debouncedValue, setDebouncedValue] = useState<T>(value);
+  useEffect(() => {
+    const timer = setTimeout(() => setDebouncedValue(value), delay);
+    return () => clearTimeout(timer);
+  }, [value, delay]);
+  return debouncedValue;
+}
+
+// Detecta se o texto digitado é um CPF (apenas dígitos, possivelmente com máscara)
+function isCpfInput(text: string): boolean {
+  const digits = text.replace(/\D/g, "");
+  return digits.length >= 3 && /^\d/.test(text.trim());
+}
+
 export default function Collaborators() {
   const { user } = useAuth();
-  const { data: collaborators, isLoading } = trpc.collaborators.list.useQuery();
-  const { data: jobFunctions } = trpc.jobFunctions.list.useQuery();
+  const [searchInput, setSearchInput] = useState("");
+  const debouncedSearch = useDebounce(searchInput, 400);
+
   const [selectedCollaborator, setSelectedCollaborator] = useState<any | null>(null);
   const [formOpen, setFormOpen] = useState(false);
   const utils = trpc.useUtils();
+
+  // Determina se a busca é por CPF ou nome
+  const isSearchingByCpf = debouncedSearch.trim() !== "" && isCpfInput(debouncedSearch);
+  const searchName = debouncedSearch.trim() !== "" && !isSearchingByCpf ? debouncedSearch.trim() : undefined;
+  const searchCpf = isSearchingByCpf ? debouncedSearch.replace(/\D/g, "") : undefined;
+
+  // Query de listagem completa (sem filtro)
+  const { data: allCollaborators, isLoading: isLoadingAll } = trpc.collaborators.list.useQuery(
+    undefined,
+    { enabled: debouncedSearch.trim() === "" }
+  );
+
+  // Query de busca com filtro (ativada somente quando há texto)
+  const { data: searchedCollaborators, isLoading: isLoadingSearch } = trpc.collaborators.search.useQuery(
+    { name: searchName, cpf: searchCpf },
+    { enabled: debouncedSearch.trim() !== "" }
+  );
+
+  const collaborators = debouncedSearch.trim() === "" ? allCollaborators : searchedCollaborators;
+  const isLoading = debouncedSearch.trim() === "" ? isLoadingAll : isLoadingSearch;
+
+  const { data: jobFunctions } = trpc.jobFunctions.list.useQuery();
 
   const deleteMutation = trpc.collaborators.delete.useMutation({
     onSuccess: () => {
       toast.success("Colaborador excluído com sucesso!");
       utils.collaborators.list.invalidate();
+      utils.collaborators.search.invalidate();
       utils.dashboard.stats.invalidate();
     },
     onError: (error: any) => {
@@ -66,6 +107,7 @@ export default function Collaborators() {
         errors: data.errors ?? [],
       });
       utils.collaborators.list.invalidate();
+      utils.collaborators.search.invalidate();
       if (data.success) {
         toast.success(`Importação concluída! ${data.successRows} colaboradores importados.`);
       } else if ((data.successRows ?? 0) > 0) {
@@ -103,7 +145,7 @@ export default function Collaborators() {
     setBatchImportOpen(false);
   }
 
-  if (isLoading) {
+  if (isLoading && debouncedSearch.trim() === "") {
     return (
       <div className="space-y-6">
         <div className="flex justify-between items-center">
@@ -153,8 +195,44 @@ export default function Collaborators() {
         )}
       </div>
 
+      {/* Campo de Busca */}
+      <div className="relative max-w-md">
+        <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none" />
+        <Input
+          type="text"
+          placeholder="Buscar por nome ou CPF..."
+          value={searchInput}
+          onChange={(e) => setSearchInput(e.target.value)}
+          className="pl-9 pr-9"
+        />
+        {searchInput && (
+          <button
+            onClick={() => setSearchInput("")}
+            className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
+            aria-label="Limpar busca"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        )}
+      </div>
+
+      {/* Indicador de busca ativa */}
+      {debouncedSearch.trim() !== "" && (
+        <p className="text-sm text-muted-foreground -mt-2">
+          {isLoading
+            ? "Buscando..."
+            : `${collaborators?.length ?? 0} resultado(s) para "${debouncedSearch.trim()}"`}
+        </p>
+      )}
+
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-        {collaborators && collaborators.length > 0 ? (
+        {isLoading ? (
+          <Card className="col-span-full">
+            <CardContent className="py-10 text-center text-muted-foreground">
+              Buscando colaboradores...
+            </CardContent>
+          </Card>
+        ) : collaborators && collaborators.length > 0 ? (
           collaborators.map((collaborator) => (
             <Card key={collaborator.id}>
               <CardHeader>
@@ -241,7 +319,9 @@ export default function Collaborators() {
         ) : (
           <Card className="col-span-full">
             <CardContent className="py-10 text-center text-muted-foreground">
-              Nenhum colaborador cadastrado
+              {debouncedSearch.trim() !== ""
+                ? `Nenhum colaborador encontrado para "${debouncedSearch.trim()}"`
+                : "Nenhum colaborador cadastrado"}
             </CardContent>
           </Card>
         )}

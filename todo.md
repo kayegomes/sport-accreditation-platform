@@ -621,3 +621,13 @@
 - [x] Aplicar text-transform: uppercase global no CSS (index.css) para todos os textos do sistema
 - [x] Ajustar export Excel de credenciamentos: reduzir tamanho da logo SporTV (br: col 1, row 3)
 - [x] Ajustar export Excel de credenciamentos: padronizar textos em maiúsculo nos dados de pessoas e veículos
+
+## Feature: Campo de Busca por Nome ou CPF na Aba Colaboradores
+- [x] Adicionar campo de input com ícone de lupa acima da listagem de colaboradores
+- [x] Implementar debounce de 400ms para evitar requisições a cada tecla
+- [x] Detectar automaticamente se o texto é CPF (dígitos) ou nome (texto)
+- [x] Usar procedure `collaborators.search` com parâmetro `name` ou `cpf` conforme o input
+- [x] Exibir contador de resultados quando há busca ativa
+- [x] Botão X para limpar a busca rapidamente
+- [x] Atualizar `searchCollaborators` no db.ts para incluir join com suppliers (retorna supplierName)
+- [x] Respeitar restrições de visibilidade por perfil (esporte/tecnologia/fornecedor)
