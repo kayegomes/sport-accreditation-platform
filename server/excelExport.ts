@@ -716,13 +716,12 @@ export async function generateEventsTemplate(): Promise<{ url: string; fileKey: 
   const worksheet = workbook.addWorksheet('Eventos');
 
   // Columns match EventForm.tsx labels exactly
+  // Prazo de Cadastro (D-4) e Fechamento (D-3) são calculados automaticamente a partir da Data do Evento
   worksheet.columns = [
     { header: 'Nome do Evento *', key: 'name', width: 40 },
     { header: 'Data do Evento * (DD/MM/AAAA)', key: 'eventDate', width: 28 },
     { header: 'Local', key: 'location', width: 30 },
     { header: 'Confronto', key: 'confronto', width: 30 },
-    { header: 'Prazo de Cadastro * (DD/MM/AAAA)', key: 'registrationDeadline', width: 34 },
-    { header: 'Fechamento * (DD/MM/AAAA)', key: 'credentialReleaseDate', width: 28 },
     { header: 'WO', key: 'wo', width: 15 },
     { header: 'Federação', key: 'federation', width: 20 },
     { header: 'Tipo de Evento', key: 'eventType', width: 20 },
@@ -741,8 +740,6 @@ export async function generateEventsTemplate(): Promise<{ url: string; fileKey: 
     eventDate: '09/06/2026',
     location: 'Arena MRV - Belo Horizonte/MG',
     confronto: 'Atlético-MG x São Paulo',
-    registrationDeadline: '05/06/2026',
-    credentialReleaseDate: '06/06/2026',
     wo: 'WO-2026-001',
     federation: 'CBF',
     eventType: 'Futebol',
@@ -761,8 +758,6 @@ export async function generateEventsTemplate(): Promise<{ url: string; fileKey: 
   instrSheet.addRow(['Campos obrigatórios (marcados com *):']);
   instrSheet.addRow(['  - Nome do Evento: Nome completo do evento']);
   instrSheet.addRow(['  - Data do Evento: Data no formato DD/MM/AAAA (ex: 09/06/2026)']);
-  instrSheet.addRow(['  - Prazo de Cadastro: Data limite para solicitações (D-4 do evento, formato DD/MM/AAAA)']);
-  instrSheet.addRow(['  - Fechamento: Dia em que o evento fecha às 17h (D-3 do evento, formato DD/MM/AAAA)']);
   instrSheet.addRow(['']);
   instrSheet.addRow(['Campos opcionais:']);
   instrSheet.addRow(['  - Local: Endereço/nome do local do evento']);
@@ -771,6 +766,10 @@ export async function generateEventsTemplate(): Promise<{ url: string; fileKey: 
   instrSheet.addRow(['  - Federação: Nome da federação responsável']);
   instrSheet.addRow(['  - Tipo de Evento: Modalidade esportiva (ex: Futebol, Vôlei)']);
   instrSheet.addRow(['  - Observações: Informações adicionais']);
+  instrSheet.addRow(['']);
+  instrSheet.addRow(['CALCULADO AUTOMATICAMENTE (não é necessário preencher):']);
+  instrSheet.addRow(['  - Prazo de Cadastro: calculado como D-4 (4 dias antes da Data do Evento)']);
+  instrSheet.addRow(['  - Fechamento: calculado como D-3 (3 dias antes da Data do Evento)']);
   instrSheet.addRow(['']);
   instrSheet.addRow(['ATENÇÃO: Não altere o cabeçalho (linha 1). A linha 2 é um exemplo — você pode sobrescrevê-la com dados reais.']);
   instrSheet.addRow(['Os dados começam a ser lidos a partir da linha 2. Linhas vazias são ignoradas automaticamente.']);
@@ -839,21 +838,19 @@ export async function parseEventsExcel(buffer: ArrayBuffer): Promise<{
     // Skip header row (row 1) only — example row (row 2) can be overwritten with real data
     if (rowNumber <= 1) return;
 
-    // Column order matches the template:
-    // 1=Nome, 2=Data, 3=Local, 4=Confronto, 5=Prazo Cadastro, 6=Fechamento, 7=WO, 8=Federação, 9=Tipo, 10=Observações
+    // Column order matches the new template (sem Prazo de Cadastro e Fechamento):
+    // 1=Nome, 2=Data, 3=Local, 4=Confronto, 5=WO, 6=Federação, 7=Tipo, 8=Observações
     const name = row.getCell(1).value?.toString().trim();
     const eventDateRaw = row.getCell(2).value;
     const location = row.getCell(3).value?.toString().trim() || undefined;
     const confronto = row.getCell(4).value?.toString().trim() || undefined;
-    const registrationDeadlineRaw = row.getCell(5).value;
-    const credentialReleaseDateRaw = row.getCell(6).value;
-    const wo = row.getCell(7).value?.toString().trim() || undefined;
-    const federation = row.getCell(8).value?.toString().trim() || undefined;
-    const eventType = row.getCell(9).value?.toString().trim() || undefined;
-    const notes = row.getCell(10).value?.toString().trim() || undefined;
+    const wo = row.getCell(5).value?.toString().trim() || undefined;
+    const federation = row.getCell(6).value?.toString().trim() || undefined;
+    const eventType = row.getCell(7).value?.toString().trim() || undefined;
+    const notes = row.getCell(8).value?.toString().trim() || undefined;
 
     // Skip empty rows
-    if (!name && !eventDateRaw && !registrationDeadlineRaw) return;
+    if (!name && !eventDateRaw) return;
 
     if (!name) {
       errors.push({ row: rowNumber, message: 'Nome do evento é obrigatório' });
@@ -866,17 +863,15 @@ export async function parseEventsExcel(buffer: ArrayBuffer): Promise<{
       return;
     }
 
-    const registrationDeadline = parseDateCell(registrationDeadlineRaw);
-    if (!registrationDeadline) {
-      errors.push({ row: rowNumber, message: `Prazo de Solicitação inválido (use DD/MM/AAAA): "${registrationDeadlineRaw}"` });
-      return;
-    }
+    // Calcular automaticamente: D-4 = Prazo de Cadastro, D-3 = Fechamento
+    const dateObj = new Date(eventDate + 'T12:00:00Z');
+    const deadlineObj = new Date(dateObj);
+    deadlineObj.setUTCDate(dateObj.getUTCDate() - 4);
+    const releaseObj = new Date(dateObj);
+    releaseObj.setUTCDate(dateObj.getUTCDate() - 3);
 
-    const credentialReleaseDate = parseDateCell(credentialReleaseDateRaw);
-    if (!credentialReleaseDate) {
-      errors.push({ row: rowNumber, message: `Prazo de Aprovação inválido (use DD/MM/AAAA): "${credentialReleaseDateRaw}"` });
-      return;
-    }
+    const registrationDeadline = deadlineObj.toISOString().split('T')[0];
+    const credentialReleaseDate = releaseObj.toISOString().split('T')[0];
 
     data.push({
       name,

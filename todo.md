@@ -634,3 +634,8 @@
 
 ## Melhoria: Campo Acesso com Opções Fixas
 - [x] Substituir campo de texto livre "Acesso" por Select com opções: TV Compound, Cabine, Tribuna, Campo, Zona Mista, Todos
+
+## Melhoria: Template Excel de Eventos sem Prazo de Cadastro e Fechamento
+- [x] Remover colunas "Prazo de Cadastro" e "Fechamento" do template Excel de eventos
+- [x] Calcular automaticamente D-4 (Prazo de Cadastro) e D-3 (Fechamento) no parser a partir da Data do Evento
+- [x] Atualizar linha de exemplo e instruções do template para refletir os campos calculados automaticamente
