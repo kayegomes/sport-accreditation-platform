@@ -3,8 +3,13 @@ import https from 'https';
 import http from 'http';
 import { storagePut } from './storage';
 
-// CDN URL for SporTV/Premiere logo
-const SPORTV_LOGO_URL = 'https://d2xsxph8kpxj0f.cloudfront.net/310419663029118031/hpVFuojJBmTKnZg7RuvxTj/logo-sportv-premiere_7f3624ce.png';
+// Local logo paths (bundled with server)
+import path from 'path';
+import { fileURLToPath } from 'url';
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const LOGO_PREMIERE_PATH = path.join(__dirname, 'logo_premiere.png');
+const LOGO_GLOBO_PATH = path.join(__dirname, 'logo_globo.png');
+const LOGO_SPORTV_PATH = path.join(__dirname, 'logo_sportv.png');
 
 async function fetchImageBuffer(url: string): Promise<Buffer> {
   return new Promise((resolve, reject) => {
@@ -113,73 +118,94 @@ export async function generateCollaboratorsExcel(
 
 /**
  * Generate Excel file for accreditations/credentials following the official model:
- * - Rows 2-4: CAMPEONATO / CONFRONTO / LOCAL header
- * - Row 6: People table header (EMPRESA, NOME, CPF, FUNÇÃO, ACESSO)
- * - Row 13+: Vehicles table header (EMPRESA, MODELO, PLACA, COR, DATA E HORÁRIO DE CHEGADA)
+ * - Rows 1-5: Header area with logos (Globo left, SporTV center, Premiere below SporTV)
+ * - Row 2, Col F: Date (aligned with ACESSO column)
+ * - Row 7: People table header (EMPRESA, NOME, CPF, FUNÇÃO, ACESSO)
+ * - Vehicles table after people data
  */
 export async function generateAccreditationsExcel(
   accreditations: AccreditationExportData[],
   eventName: string,
   vehicles?: VehicleExportData[]
 ): Promise<{ url: string; fileKey: string; fileName: string }> {
+  const { readFileSync, existsSync } = await import('fs');
   const workbook = new ExcelJS.Workbook();
   const worksheet = workbook.addWorksheet('CREDENCIAMENTO');
 
-  const first = accreditations[0];
-  const eventNameVal = first?.eventName || eventName;
-  const confrontoVal = first?.confronto || '';
-  const locationVal = first?.location || '';
-
   // ---- Row heights for header area ----
-  worksheet.getRow(1).height = 10;
-  worksheet.getRow(2).height = 18;
-  worksheet.getRow(3).height = 18;
-  worksheet.getRow(4).height = 18;
+  worksheet.getRow(1).height = 30;
+  worksheet.getRow(2).height = 30;
+  worksheet.getRow(3).height = 20;
+  worksheet.getRow(4).height = 20;
   worksheet.getRow(5).height = 10;
+  worksheet.getRow(6).height = 10;
 
-  // ---- Logo SporTV/Premiere (top-left, rows 1-4, cols A-B) ----
+  // ---- Logo Globo (top-left, rows 1-4, cols B) ----
   try {
-    const logoBuffer = await fetchImageBuffer(SPORTV_LOGO_URL);
-    const logoId = workbook.addImage({
-      buffer: new Uint8Array(logoBuffer) as any,
-      extension: 'png',
-    });
-    worksheet.addImage(logoId, {
-      tl: { col: 0, row: 0 } as any,
-      br: { col: 2, row: 3 } as any, // Logo intermediária: 2 colunas x 3 linhas
-      editAs: 'oneCell',
-    });
-  } catch (_e) {
-    // Logo fetch failed — continue without it
-  }
+    if (existsSync(LOGO_GLOBO_PATH)) {
+      const globoBuffer = readFileSync(LOGO_GLOBO_PATH);
+      const globoId = workbook.addImage({
+        buffer: new Uint8Array(globoBuffer) as any,
+        extension: 'png',
+      });
+      // Globo: col B, rows 1-4 (square-ish)
+      worksheet.addImage(globoId, {
+        tl: { col: 1, row: 0 } as any,
+        br: { col: 2, row: 4 } as any,
+        editAs: 'oneCell',
+      });
+    }
+  } catch (_e) { /* continue without logo */ }
 
-  // ---- Date top-right (Row 2, Col H) ----
+  // ---- Logo SporTV (center-top, rows 1-3, cols C-D) ----
+  try {
+    if (existsSync(LOGO_SPORTV_PATH)) {
+      const sportvBuffer = readFileSync(LOGO_SPORTV_PATH);
+      const sportvId = workbook.addImage({
+        buffer: new Uint8Array(sportvBuffer) as any,
+        extension: 'png',
+      });
+      // SporTV: cols C-D, rows 1-3
+      worksheet.addImage(sportvId, {
+        tl: { col: 2, row: 0 } as any,
+        br: { col: 4, row: 3 } as any,
+        editAs: 'oneCell',
+      });
+    }
+  } catch (_e) { /* continue without logo */ }
+
+  // ---- Logo Premiere (below SporTV, rows 3-4, cols C-D) ----
+  try {
+    if (existsSync(LOGO_PREMIERE_PATH)) {
+      const premiereBuffer = readFileSync(LOGO_PREMIERE_PATH);
+      const premiereId = workbook.addImage({
+        buffer: new Uint8Array(premiereBuffer) as any,
+        extension: 'png',
+      });
+      // Premiere: cols C-D, rows 3-4 (below SporTV)
+      worksheet.addImage(premiereId, {
+        tl: { col: 2, row: 3 } as any,
+        br: { col: 4, row: 5 } as any,
+        editAs: 'oneCell',
+      });
+    }
+  } catch (_e) { /* continue without logo */ }
+
+  // ---- Date top-right (Row 2, Col F — same column as ACESSO) ----
   const today = new Date();
-  const dateStr = today.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: '2-digit' });
-  const dateCell = worksheet.getCell('H2');
+  const dateStr = today.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric' });
+  const dateCell = worksheet.getCell('F2');
   dateCell.value = dateStr;
   dateCell.alignment = { horizontal: 'right' };
   dateCell.font = { size: 10 };
 
-  // ---- Header Info (Rows 2-4) ----
-  // Col C = label only (no separate value column — matches the model)
-  const setHeaderRow = (row: number, label: string) => {
-    const labelCell = worksheet.getCell(`C${row}`);
-    labelCell.value = label;
-    labelCell.font = { bold: false, size: 10 };
-    labelCell.alignment = { horizontal: 'left', vertical: 'middle' };
-  };
-  setHeaderRow(2, 'CAMPEONATO');
-  setHeaderRow(3, 'CONFRONTO');
-  setHeaderRow(4, 'LOCAL');
-
-  // ---- People Table Header (Row 6) ----
+  // ---- People Table Header (Row 7) ----
   // Columns B-F: EMPRESA, NOME, CPF, FUNÇÃO, ACESSO
   const peopleHeaders = ['EMPRESA', 'NOME', 'CPF', 'FUNÇÃO', 'ACESSO'];
   const peopleCols = ['B', 'C', 'D', 'E', 'F'];
-  worksheet.getRow(6).height = 18;
+  worksheet.getRow(7).height = 18;
   peopleHeaders.forEach((header, i) => {
-    const cell = worksheet.getCell(`${peopleCols[i]}6`);
+    const cell = worksheet.getCell(`${peopleCols[i]}7`);
     cell.value = header;
     cell.font = { bold: true, size: 10 };
     cell.alignment = { horizontal: 'center', vertical: 'middle' };
@@ -197,15 +223,15 @@ export async function generateAccreditationsExcel(
   });
 
   // ---- AutoFilter on people table ----
-  const peopleDataEndRow = 6 + Math.max(accreditations.length, 5); // at least 5 rows for filter range
+  const peopleDataEndRow = 7 + Math.max(accreditations.length, 5); // at least 5 rows for filter range
   worksheet.autoFilter = {
-    from: 'B6',
+    from: 'B7',
     to: `F${peopleDataEndRow}`,
   };
 
-  // ---- People Data (Row 7+) ----
+  // ---- People Data (Row 8+) ----
   accreditations.forEach((acc, index) => {
-    const rowIndex = 7 + index;
+    const rowIndex = 8 + index;
     const values = [
       (acc.supplierName || '').toUpperCase(),
       (acc.collaboratorName || '').toUpperCase(),
@@ -230,7 +256,7 @@ export async function generateAccreditationsExcel(
   // ---- Blank rows for empty people table (at least 5 data rows) ----
   const minPeopleRows = 5;
   for (let i = accreditations.length; i < minPeopleRows; i++) {
-    const rowIndex = 7 + i;
+    const rowIndex = 8 + i;
     peopleCols.forEach((col) => {
       const cell = worksheet.getCell(`${col}${rowIndex}`);
       cell.border = {
@@ -243,7 +269,7 @@ export async function generateAccreditationsExcel(
   }
 
   // ---- Vehicles Table ----
-  const vehiclesStartRow = Math.max(13, 7 + Math.max(accreditations.length, minPeopleRows) + 2);
+  const vehiclesStartRow = Math.max(14, 8 + Math.max(accreditations.length, minPeopleRows) + 2);
   const vehicleHeaders = ['EMPRESA', 'MODELO', 'PLACA', 'COR', 'DATA E HORÁRIO DE CHEGADA'];
   const vehicleCols = ['B', 'C', 'D', 'E', 'F'];
   worksheet.getRow(vehiclesStartRow).height = 18;
@@ -315,7 +341,6 @@ export async function generateAccreditationsExcel(
   worksheet.getColumn('E').width = 25;  // FUNÇÃO / COR
   worksheet.getColumn('F').width = 30;  // ACESSO / DATA E HORÁRIO
   worksheet.getColumn('G').width = 5;
-  worksheet.getColumn('H').width = 12;  // Date column
 
   // ---- Page Setup ----
   worksheet.pageSetup = {

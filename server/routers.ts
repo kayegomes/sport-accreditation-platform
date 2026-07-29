@@ -481,7 +481,8 @@ export const appRouter = router({
       if (ctx.user.role === 'admin') {
         return await db.getAllCollaborators();
       } else if (ctx.user.role === 'tecnologia') {
-        return await db.getCollaboratorsByCreatedBy(ctx.user.id);
+        // Tecnologia sees collaborators created by any 'tecnologia' or 'admin' user
+        return await db.getCollaboratorsByCreatedByRoles(['tecnologia', 'admin']);
       } else if (ctx.user.role === 'esporte') {
         return await db.getCollaboratorsByCreatedByRoles(['esporte', 'admin']);
       } else if (ctx.user.supplierId) {
@@ -504,7 +505,7 @@ export const appRouter = router({
             throw new TRPCError({ code: 'FORBIDDEN' });
           }
         } else if (ctx.user.role === 'tecnologia') {
-          if (collaborator?.createdBy !== ctx.user.id) {
+          if (collaborator?.createdByRole !== 'tecnologia' && collaborator?.createdByRole !== 'admin') {
             throw new TRPCError({ code: 'FORBIDDEN' });
           }
         } else if (ctx.user.role === 'esporte') {
@@ -538,7 +539,8 @@ export const appRouter = router({
         if (ctx.user.role === 'fornecedor' && ctx.user.supplierId) {
           (filters as any).supplierId = ctx.user.supplierId;
         } else if (ctx.user.role === 'tecnologia') {
-          (filters as any).createdBy = ctx.user.id;
+          // Tecnologia searches among collaborators created by 'tecnologia' or 'admin'
+          (filters as any).createdByRoles = ['tecnologia', 'admin'];
         } else if (ctx.user.role === 'esporte') {
           (filters as any).createdByRoles = ['esporte', 'admin'];
         }
@@ -624,7 +626,7 @@ export const appRouter = router({
           }
         } else if (ctx.user.role === 'tecnologia') {
           const collaborator = await db.getCollaboratorById(id);
-          if (collaborator?.createdBy !== ctx.user.id) {
+          if (collaborator?.createdByRole !== 'tecnologia' && collaborator?.createdByRole !== 'admin') {
             throw new TRPCError({ code: 'FORBIDDEN' });
           }
         }
@@ -659,7 +661,7 @@ export const appRouter = router({
           }
         } else if (ctx.user.role === 'tecnologia') {
           const collaborator = await db.getCollaboratorById(input.id);
-          if (collaborator?.createdBy !== ctx.user.id) {
+          if (collaborator?.createdByRole !== 'tecnologia' && collaborator?.createdByRole !== 'admin') {
             throw new TRPCError({ code: 'FORBIDDEN' });
           }
         }

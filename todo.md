@@ -654,3 +654,10 @@
 - [x] Ajustar `collaborators.update` e `collaborators.delete`: tecnologia só pode editar/excluir se createdBy === userId
 - [x] Adicionar função `getCollaboratorsByCreatedBy(userId)` no db.ts
 - [x] Atualizar `searchCollaborators` no db.ts para suportar filtro por `createdBy`
+
+## Ajuste: Novo Modelo de Export de Credenciamentos
+- [x] Substituir logo única SporTV/Premiere por três logos separadas: Globo (esq), SporTV (centro), Premiere (abaixo SporTV)
+- [x] Mover data de coluna H para coluna F (mesma coluna de ACESSO), alinhada à direita
+- [x] Remover linhas de CAMPEONATO/CONFRONTO/LOCAL do cabeçalho
+- [x] Tabela de pessoas começa na linha 7 (cabeçalho) e dados na linha 8
+- [x] Logos carregadas localmente do servidor (server/logo_globo.png, server/logo_sportv.png, server/logo_premiere.png)
