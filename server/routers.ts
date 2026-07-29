@@ -481,8 +481,8 @@ export const appRouter = router({
       if (ctx.user.role === 'admin') {
         return await db.getAllCollaborators();
       } else if (ctx.user.role === 'tecnologia') {
-        // Tecnologia sees collaborators created by any 'tecnologia' or 'admin' user
-        return await db.getCollaboratorsByCreatedByRoles(['tecnologia', 'admin']);
+        // Tecnologia sees collaborators created by 'tecnologia' or 'fornecedor' (not admin, not esporte)
+        return await db.getCollaboratorsByCreatedByRoles(['tecnologia', 'fornecedor']);
       } else if (ctx.user.role === 'esporte') {
         return await db.getCollaboratorsByCreatedByRoles(['esporte', 'admin']);
       } else if (ctx.user.supplierId) {
@@ -505,7 +505,7 @@ export const appRouter = router({
             throw new TRPCError({ code: 'FORBIDDEN' });
           }
         } else if (ctx.user.role === 'tecnologia') {
-          if (collaborator?.createdByRole !== 'tecnologia' && collaborator?.createdByRole !== 'admin') {
+          if (collaborator?.createdByRole !== 'tecnologia' && collaborator?.createdByRole !== 'fornecedor') {
             throw new TRPCError({ code: 'FORBIDDEN' });
           }
         } else if (ctx.user.role === 'esporte') {
@@ -539,8 +539,8 @@ export const appRouter = router({
         if (ctx.user.role === 'fornecedor' && ctx.user.supplierId) {
           (filters as any).supplierId = ctx.user.supplierId;
         } else if (ctx.user.role === 'tecnologia') {
-          // Tecnologia searches among collaborators created by 'tecnologia' or 'admin'
-          (filters as any).createdByRoles = ['tecnologia', 'admin'];
+          // Tecnologia searches among collaborators created by 'tecnologia' or 'fornecedor'
+          (filters as any).createdByRoles = ['tecnologia', 'fornecedor'];
         } else if (ctx.user.role === 'esporte') {
           (filters as any).createdByRoles = ['esporte', 'admin'];
         }
@@ -626,7 +626,7 @@ export const appRouter = router({
           }
         } else if (ctx.user.role === 'tecnologia') {
           const collaborator = await db.getCollaboratorById(id);
-          if (collaborator?.createdByRole !== 'tecnologia' && collaborator?.createdByRole !== 'admin') {
+          if (collaborator?.createdByRole !== 'tecnologia' && collaborator?.createdByRole !== 'fornecedor') {
             throw new TRPCError({ code: 'FORBIDDEN' });
           }
         }
@@ -661,7 +661,7 @@ export const appRouter = router({
           }
         } else if (ctx.user.role === 'tecnologia') {
           const collaborator = await db.getCollaboratorById(input.id);
-          if (collaborator?.createdByRole !== 'tecnologia' && collaborator?.createdByRole !== 'admin') {
+          if (collaborator?.createdByRole !== 'tecnologia' && collaborator?.createdByRole !== 'fornecedor') {
             throw new TRPCError({ code: 'FORBIDDEN' });
           }
         }
