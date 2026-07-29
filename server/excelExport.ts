@@ -165,10 +165,10 @@ export async function generateAccreditationsExcel(
         buffer: new Uint8Array(sportvBuffer) as any,
         extension: 'png',
       });
-      // SporTV: cols C-D, row 1
+      // SporTV: col C only (col 2 to 3), row 1 — narrower to match original
       worksheet.addImage(sportvId, {
         tl: { col: 2, row: 0 } as any,
-        br: { col: 4, row: 1 } as any,
+        br: { col: 3, row: 1 } as any,
         editAs: 'oneCell',
       });
     }
@@ -183,10 +183,10 @@ export async function generateAccreditationsExcel(
         buffer: new Uint8Array(premiereBuffer) as any,
         extension: 'png',
       });
-      // Premiere: cols C-D, row 2
+      // Premiere: col C only (col 2 to 3), row 2 — narrower to match original
       worksheet.addImage(premiereId, {
         tl: { col: 2, row: 1 } as any,
-        br: { col: 4, row: 2 } as any,
+        br: { col: 3, row: 2 } as any,
         editAs: 'oneCell',
       });
     }
