@@ -125,11 +125,16 @@ export async function sendWelcomeEmail(params: {
             </p>
 
             <!-- CTA Button -->
-            <div style="text-align:center;margin:32px 0;">
+            <div style="text-align:center;margin:32px 0 16px;">
               <a href="${params.loginUrl}" style="display:inline-block;background:linear-gradient(135deg,#2563eb,#7c3aed);color:#ffffff;text-decoration:none;padding:14px 36px;border-radius:8px;font-size:15px;font-weight:600;letter-spacing:0.3px;">
                 Acessar o Sistema
               </a>
             </div>
+
+            <p style="margin:0 0 24px;color:#94a3b8;font-size:12px;text-align:center;">
+              Se o botão não funcionar no seu email, copie e cole o link abaixo no navegador:<br/>
+              <a href="${params.loginUrl}" style="color:#2563eb;word-break:break-all;font-size:12px;">${params.loginUrl}</a>
+            </p>
 
             <p style="margin:0;color:#94a3b8;font-size:13px;text-align:center;">
               Se você não esperava este email, entre em contato com o administrador do sistema.
