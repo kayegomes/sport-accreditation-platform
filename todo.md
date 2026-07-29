@@ -661,3 +661,13 @@
 - [x] Remover linhas de CAMPEONATO/CONFRONTO/LOCAL do cabeçalho
 - [x] Tabela de pessoas começa na linha 7 (cabeçalho) e dados na linha 8
 - [x] Logos carregadas localmente do servidor (server/logo_globo.png, server/logo_sportv.png, server/logo_premiere.png)
+
+## Ajuste: Tamanho das Logos no Export Excel
+- [x] Ajustar posicionamento das logos para corresponder ao modelo original (Globo menor à esquerda, SporTV maior ao centro, Premiere abaixo do SporTV)
+
+## Remoção: Aprovação de Colaboradores/Veículos no Credenciamento
+- [x] Remover status "pendente" — ao credenciar, colaborador/veículo entra direto como "aprovado"
+- [x] Remover botões de aprovar/rejeitar da UI de credenciamentos
+- [x] Remover procedures/lógica de aprovação do backend (routers.ts)
+- [x] Atualizar procedure de criação de credenciamento para gravar status "aprovado" diretamente
+- [x] Remover filtros/abas de "pendente" e "aprovação" da tela de credenciamentos

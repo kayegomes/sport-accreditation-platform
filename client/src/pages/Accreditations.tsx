@@ -114,8 +114,6 @@ export default function Accreditations() {
   const STATUS_OPTIONS = [
     { value: "aprovado", label: "Aprovado", color: "text-green-600" },
     { value: "credenciado", label: "Credenciado", color: "text-blue-600" },
-    { value: "pendente", label: "Pendente", color: "text-yellow-600" },
-    { value: "rejeitado", label: "Rejeitado", color: "text-red-600" },
   ];
 
   const toggleExportStatus = (status: string) => {
@@ -238,26 +236,26 @@ export default function Accreditations() {
     });
   };
 
-  // Bulk update status for accreditations (collaborators)
-  const bulkUpdateAccreditationStatus = (status: "aprovado" | "rejeitado" | "credenciado") => {
+  // Bulk mark as credenciado for accreditations (collaborators)
+  const bulkMarkCredenciado = () => {
     if (selectedAccreditations.length === 0) return;
     Promise.all(
-      selectedAccreditations.map(id => updateAccreditationStatus.mutateAsync({ id, status }))
+      selectedAccreditations.map(id => updateAccreditationStatus.mutateAsync({ id, status: "credenciado" }))
     ).then(() => {
-      toast.success(`${selectedAccreditations.length} credenciamento(s) atualizados para "${status}"`);
+      toast.success(`${selectedAccreditations.length} credenciamento(s) marcados como credenciados`);
       setSelectedAccreditations([]);
     }).catch(() => {
       toast.error("Erro ao atualizar alguns credenciamentos");
     });
   };
 
-  // Bulk update status for event vehicles
-  const bulkUpdateVehicleStatus = (status: "aprovado" | "rejeitado" | "credenciado") => {
+  // Bulk mark as credenciado for event vehicles
+  const bulkMarkVehicleCredenciado = () => {
     if (selectedEventVehicles.length === 0) return;
     Promise.all(
-      selectedEventVehicles.map(id => updateVehicleStatus.mutateAsync({ id, status }))
+      selectedEventVehicles.map(id => updateVehicleStatus.mutateAsync({ id, status: "credenciado" }))
     ).then(() => {
-      toast.success(`${selectedEventVehicles.length} veículo(s) atualizados para "${status}"`);
+      toast.success(`${selectedEventVehicles.length} veículo(s) marcados como credenciados`);
       setSelectedEventVehicles([]);
     }).catch(() => {
       toast.error("Erro ao atualizar alguns veículos");
@@ -560,16 +558,10 @@ export default function Accreditations() {
                             {selectedAccreditations.length === accreditations.length ? "Desmarcar Todos" : "Selecionar Todos"}
                           </Button>
                           {selectedAccreditations.length > 0 && (
-                            <>
-                              <Button size="sm" onClick={() => bulkUpdateAccreditationStatus("aprovado")}>
-                                <CheckCircle className="mr-1 h-4 w-4" />
-                                Aprovar Selecionados
-                              </Button>
-                              <Button size="sm" variant="destructive" onClick={() => bulkUpdateAccreditationStatus("rejeitado")}>
-                                <XCircle className="mr-1 h-4 w-4" />
-                                Rejeitar Selecionados
-                              </Button>
-                            </>
+                            <Button size="sm" onClick={bulkMarkCredenciado}>
+                              <CheckCircle className="mr-1 h-4 w-4" />
+                              Marcar Credenciados
+                            </Button>
                           )}
                         </div>
                       )}
@@ -608,26 +600,6 @@ export default function Accreditations() {
                               {getStatusBadge(accred.status)}
                               {user?.role === "admin" && (
                                 <div className="flex items-center gap-1">
-                                  {accred.status === "pendente" && (
-                                    <>
-                                      <Button
-                                        variant="ghost"
-                                        size="sm"
-                                        title="Aprovar"
-                                        onClick={() => updateAccreditationStatus.mutate({ id: accred.id, status: "aprovado" })}
-                                      >
-                                        <CheckCircle className="h-4 w-4 text-green-600" />
-                                      </Button>
-                                      <Button
-                                        variant="ghost"
-                                        size="sm"
-                                        title="Rejeitar"
-                                        onClick={() => updateAccreditationStatus.mutate({ id: accred.id, status: "rejeitado" })}
-                                      >
-                                        <XCircle className="h-4 w-4 text-red-500" />
-                                      </Button>
-                                    </>
-                                  )}
                                   {accred.status === "aprovado" && (
                                     <Button
                                       variant="ghost"
@@ -751,16 +723,10 @@ export default function Accreditations() {
                             {selectedEventVehicles.length === eventVehicles.length ? "Desmarcar Todos" : "Selecionar Todos"}
                           </Button>
                           {selectedEventVehicles.length > 0 && (
-                            <>
-                              <Button size="sm" onClick={() => bulkUpdateVehicleStatus("aprovado")}>
-                                <CheckCircle className="mr-1 h-4 w-4" />
-                                Aprovar Selecionados
-                              </Button>
-                              <Button size="sm" variant="destructive" onClick={() => bulkUpdateVehicleStatus("rejeitado")}>
-                                <XCircle className="mr-1 h-4 w-4" />
-                                Rejeitar Selecionados
-                              </Button>
-                            </>
+                            <Button size="sm" onClick={bulkMarkVehicleCredenciado}>
+                              <CheckCircle className="mr-1 h-4 w-4" />
+                              Marcar Credenciados
+                            </Button>
                           )}
                         </div>
                       )}
@@ -808,29 +774,9 @@ export default function Accreditations() {
                                   <div className="text-xs text-muted-foreground mt-1">Obs: {ev.notes}</div>
                                 )}
                               </div>
-                              {getStatusBadge(ev.status ?? "pendente")}
+                              {getStatusBadge(ev.status ?? "aprovado")}
                               {user?.role === "admin" && (
                                 <div className="flex items-center gap-1">
-                                  {ev.status === "pendente" && (
-                                    <>
-                                      <Button
-                                        variant="ghost"
-                                        size="sm"
-                                        title="Aprovar"
-                                        onClick={() => updateVehicleStatus.mutate({ id: ev.id, status: "aprovado" })}
-                                      >
-                                        <CheckCircle className="h-4 w-4 text-green-600" />
-                                      </Button>
-                                      <Button
-                                        variant="ghost"
-                                        size="sm"
-                                        title="Rejeitar"
-                                        onClick={() => updateVehicleStatus.mutate({ id: ev.id, status: "rejeitado" })}
-                                      >
-                                        <XCircle className="h-4 w-4 text-red-500" />
-                                      </Button>
-                                    </>
-                                  )}
                                   {ev.status === "aprovado" && (
                                     <Button
                                       variant="ghost"

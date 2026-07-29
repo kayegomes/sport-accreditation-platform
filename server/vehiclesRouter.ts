@@ -226,6 +226,7 @@ export const vehiclesRouter = router({
         arrivalDateTime: input.arrivalDateTime,
         notes: input.notes,
         createdBy: user.id,
+        status: 'aprovado',
       });
 
       await createAuditLog({
@@ -248,17 +249,12 @@ export const vehiclesRouter = router({
       driverName: z.string().max(255).optional(),
       driverCpf: z.string().max(14).optional(),
       arrivalDateTime: z.string().max(50).optional(),
-      status: z.enum(["pendente", "aprovado", "rejeitado", "credenciado"]).optional(),
+      status: z.enum(["aprovado", "credenciado"]).optional(),
       notes: z.string().optional(),
     }))
     .mutation(async ({ ctx, input }) => {
       const { user } = ctx;
       if (user.role === "consulta") throw new TRPCError({ code: "FORBIDDEN" });
-
-      // Only admin can change status
-      if (input.status && user.role !== "admin") {
-        throw new TRPCError({ code: "FORBIDDEN", message: "Apenas admin pode alterar o status" });
-      }
 
       await updateEventVehicle(input.id, {
         ...(input.driverName !== undefined && { driverName: input.driverName }),

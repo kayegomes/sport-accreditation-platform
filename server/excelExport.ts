@@ -133,14 +133,13 @@ export async function generateAccreditationsExcel(
   const worksheet = workbook.addWorksheet('CREDENCIAMENTO');
 
   // ---- Row heights for header area ----
-  worksheet.getRow(1).height = 30;
-  worksheet.getRow(2).height = 30;
-  worksheet.getRow(3).height = 20;
-  worksheet.getRow(4).height = 20;
-  worksheet.getRow(5).height = 10;
-  worksheet.getRow(6).height = 10;
+  // Row 1: Globo + SporTV (tall), Row 2: Premiere (shorter), Row 3: spacer
+  worksheet.getRow(1).height = 45;
+  worksheet.getRow(2).height = 22;
+  worksheet.getRow(3).height = 8;
 
-  // ---- Logo Globo (top-left, rows 1-4, cols B) ----
+  // ---- Logo Globo (top-left, row 1 only, col B) ----
+  // Matches original: small square logo on the left
   try {
     if (existsSync(LOGO_GLOBO_PATH)) {
       const globoBuffer = readFileSync(LOGO_GLOBO_PATH);
@@ -148,16 +147,17 @@ export async function generateAccreditationsExcel(
         buffer: new Uint8Array(globoBuffer) as any,
         extension: 'png',
       });
-      // Globo: col B, rows 1-4 (square-ish)
+      // Globo: col B only, row 1 — compact square
       worksheet.addImage(globoId, {
         tl: { col: 1, row: 0 } as any,
-        br: { col: 2, row: 4 } as any,
+        br: { col: 2, row: 1 } as any,
         editAs: 'oneCell',
       });
     }
   } catch (_e) { /* continue without logo */ }
 
-  // ---- Logo SporTV (center-top, rows 1-3, cols C-D) ----
+  // ---- Logo SporTV (row 1, cols C-D) ----
+  // Matches original: large text logo next to Globo
   try {
     if (existsSync(LOGO_SPORTV_PATH)) {
       const sportvBuffer = readFileSync(LOGO_SPORTV_PATH);
@@ -165,16 +165,17 @@ export async function generateAccreditationsExcel(
         buffer: new Uint8Array(sportvBuffer) as any,
         extension: 'png',
       });
-      // SporTV: cols C-D, rows 1-3
+      // SporTV: cols C-D, row 1
       worksheet.addImage(sportvId, {
         tl: { col: 2, row: 0 } as any,
-        br: { col: 4, row: 3 } as any,
+        br: { col: 4, row: 1 } as any,
         editAs: 'oneCell',
       });
     }
   } catch (_e) { /* continue without logo */ }
 
-  // ---- Logo Premiere (below SporTV, rows 3-4, cols C-D) ----
+  // ---- Logo Premiere (row 2, cols C-D — below SporTV) ----
+  // Matches original: green Premiere banner below SporTV
   try {
     if (existsSync(LOGO_PREMIERE_PATH)) {
       const premiereBuffer = readFileSync(LOGO_PREMIERE_PATH);
@@ -182,30 +183,30 @@ export async function generateAccreditationsExcel(
         buffer: new Uint8Array(premiereBuffer) as any,
         extension: 'png',
       });
-      // Premiere: cols C-D, rows 3-4 (below SporTV)
+      // Premiere: cols C-D, row 2
       worksheet.addImage(premiereId, {
-        tl: { col: 2, row: 3 } as any,
-        br: { col: 4, row: 5 } as any,
+        tl: { col: 2, row: 1 } as any,
+        br: { col: 4, row: 2 } as any,
         editAs: 'oneCell',
       });
     }
   } catch (_e) { /* continue without logo */ }
 
-  // ---- Date top-right (Row 2, Col F — same column as ACESSO) ----
+  // ---- Date (Row 1, Col F — same column as ACESSO, aligned right) ----
   const today = new Date();
   const dateStr = today.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric' });
-  const dateCell = worksheet.getCell('F2');
+  const dateCell = worksheet.getCell('F1');
   dateCell.value = dateStr;
-  dateCell.alignment = { horizontal: 'right' };
+  dateCell.alignment = { horizontal: 'right', vertical: 'bottom' };
   dateCell.font = { size: 10 };
 
-  // ---- People Table Header (Row 7) ----
+  // ---- People Table Header (Row 4) ----
   // Columns B-F: EMPRESA, NOME, CPF, FUNÇÃO, ACESSO
   const peopleHeaders = ['EMPRESA', 'NOME', 'CPF', 'FUNÇÃO', 'ACESSO'];
   const peopleCols = ['B', 'C', 'D', 'E', 'F'];
-  worksheet.getRow(7).height = 18;
+  worksheet.getRow(4).height = 18;
   peopleHeaders.forEach((header, i) => {
-    const cell = worksheet.getCell(`${peopleCols[i]}7`);
+    const cell = worksheet.getCell(`${peopleCols[i]}4`);
     cell.value = header;
     cell.font = { bold: true, size: 10 };
     cell.alignment = { horizontal: 'center', vertical: 'middle' };
@@ -223,15 +224,15 @@ export async function generateAccreditationsExcel(
   });
 
   // ---- AutoFilter on people table ----
-  const peopleDataEndRow = 7 + Math.max(accreditations.length, 5); // at least 5 rows for filter range
+  const peopleDataEndRow = 4 + Math.max(accreditations.length, 5); // at least 5 rows for filter range
   worksheet.autoFilter = {
-    from: 'B7',
+    from: 'B4',
     to: `F${peopleDataEndRow}`,
   };
 
-  // ---- People Data (Row 8+) ----
+  // ---- People Data (Row 5+) ----
   accreditations.forEach((acc, index) => {
-    const rowIndex = 8 + index;
+    const rowIndex = 5 + index;
     const values = [
       (acc.supplierName || '').toUpperCase(),
       (acc.collaboratorName || '').toUpperCase(),
@@ -256,7 +257,7 @@ export async function generateAccreditationsExcel(
   // ---- Blank rows for empty people table (at least 5 data rows) ----
   const minPeopleRows = 5;
   for (let i = accreditations.length; i < minPeopleRows; i++) {
-    const rowIndex = 8 + i;
+    const rowIndex = 5 + i;
     peopleCols.forEach((col) => {
       const cell = worksheet.getCell(`${col}${rowIndex}`);
       cell.border = {
@@ -269,7 +270,7 @@ export async function generateAccreditationsExcel(
   }
 
   // ---- Vehicles Table ----
-  const vehiclesStartRow = Math.max(14, 8 + Math.max(accreditations.length, minPeopleRows) + 2);
+  const vehiclesStartRow = Math.max(11, 5 + Math.max(accreditations.length, minPeopleRows) + 2);
   const vehicleHeaders = ['EMPRESA', 'MODELO', 'PLACA', 'COR', 'DATA E HORÁRIO DE CHEGADA'];
   const vehicleCols = ['B', 'C', 'D', 'E', 'F'];
   worksheet.getRow(vehiclesStartRow).height = 18;

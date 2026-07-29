@@ -740,8 +740,10 @@ export const appRouter = router({
         
         const result = await db.createAccreditation({
           ...input,
-          status: 'pendente',
+          status: 'aprovado',
           createdBy: ctx.user.id,
+          approvedBy: ctx.user.id,
+          approvedAt: new Date(),
         });
         
         await logAction(ctx.user.id, ctx.user.name, 'CREATE', 'ACCREDITATION', undefined, input, ctx.req);
@@ -752,29 +754,16 @@ export const appRouter = router({
     update: protectedProcedure
       .input(z.object({
         id: z.number(),
-        status: z.enum(['pendente', 'aprovado', 'rejeitado', 'credenciado']).optional(),
+        status: z.enum(['aprovado', 'credenciado']).optional(),
         notes: z.string().optional(),
         jobFunctionId: z.number().optional(),
       }))
       .mutation(async ({ input, ctx }) => {
         const { id, ...data } = input;
         
-        // Check permission BEFORE fetching (so FORBIDDEN takes priority over NOT_FOUND)
-        if (data.status && data.status !== 'pendente') {
-          if (ctx.user.role !== 'admin') {
-            throw new TRPCError({ code: 'FORBIDDEN' });
-          }
-        }
-        
         const accreditation = await db.getAccreditationById(id);
         if (!accreditation) {
           throw new TRPCError({ code: 'NOT_FOUND' });
-        }
-        
-        // Only admin can approve/reject
-        if (data.status && data.status !== 'pendente') {
-          (data as any).approvedBy = ctx.user.id;
-          (data as any).approvedAt = new Date();
         }
         
         await db.updateAccreditation(id, data);
