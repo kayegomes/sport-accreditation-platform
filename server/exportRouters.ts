@@ -552,7 +552,7 @@ export const batchImportRouter = router({
               if (found) resolvedJobFunctionId = found.id;
             }
 
-            // Create collaborator
+            // Create collaborator — preserve createdBy/createdByRole for visibility rules
             await db.createCollaborator({
               supplierId: resolvedSupplierId,
               name: row.name,
@@ -563,6 +563,8 @@ export const batchImportRouter = router({
               access: row.access,
               defaultJobFunctionId: resolvedJobFunctionId,
               active: true,
+              createdBy: ctx.user.id,
+              createdByRole: ctx.user.role,
             });
 
             successCount++;
