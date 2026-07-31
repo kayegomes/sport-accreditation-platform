@@ -65,7 +65,7 @@ export default function Vehicles() {
   const { data: vehicles = [], isLoading } = trpc.vehicles.list.useQuery({});
   const { data: suppliers = [] } = trpc.suppliers.list.useQuery(
     undefined,
-    { enabled: user?.role === "admin" }
+    { enabled: user?.role === "admin" || user?.role === "tecnologia" }
   );
 
   const createMutation = trpc.vehicles.create.useMutation({
@@ -393,7 +393,7 @@ export default function Vehicles() {
               <DialogTitle>{editingId ? "Editar Veículo" : "Novo Veículo"}</DialogTitle>
             </DialogHeader>
             <div className="space-y-4 py-2">
-              {user?.role === "admin" && (
+              {(user?.role === "admin" || user?.role === "tecnologia") && (
                 <div className="space-y-1">
                   <Label>Fornecedor *</Label>
                   <Select
