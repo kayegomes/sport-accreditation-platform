@@ -94,6 +94,7 @@ function DialogContent({
   children,
   showCloseButton = true,
   onEscapeKeyDown,
+  onCloseAutoFocus,
   ...props
 }: React.ComponentProps<typeof DialogPrimitive.Content> & {
   showCloseButton?: boolean;
@@ -118,6 +119,17 @@ function DialogContent({
     [isComposing, onEscapeKeyDown]
   );
 
+  // Prevent the "removeChild" DOM error that occurs when a Select/Popover
+  // is open inside the Dialog and the Dialog closes — Radix tries to return
+  // focus to a node that was already unmounted by the Portal cleanup.
+  const handleCloseAutoFocus = React.useCallback(
+    (e: Event) => {
+      e.preventDefault();
+      onCloseAutoFocus?.(e);
+    },
+    [onCloseAutoFocus]
+  );
+
   return (
     <DialogPortal data-slot="dialog-portal">
       <DialogOverlay />
@@ -128,6 +140,7 @@ function DialogContent({
           className
         )}
         onEscapeKeyDown={handleEscapeKeyDown}
+        onCloseAutoFocus={handleCloseAutoFocus}
         {...props}
       >
         {children}
