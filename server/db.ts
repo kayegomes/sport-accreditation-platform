@@ -868,8 +868,8 @@ export async function canUserAccessEvent(userId: number, eventId: number, userOv
     userSupplierId = user.supplierId;
   }
   
-  // Admin can access all events
-  if (userRole === 'admin') return true;
+  // Admin, tecnologia and esporte can access all events
+  if (userRole === 'admin' || userRole === 'tecnologia' || userRole === 'esporte') return true;
   
   // Get event
   const event = await getEventById(eventId);
@@ -908,8 +908,8 @@ export async function getAccessibleEvents(userId: number, includePast: boolean =
     userSupplierId = user.supplierId;
   }
   
-  // Admin and tecnologia see all events
-  if (userRole === 'admin' || userRole === 'tecnologia') {
+  // Admin, tecnologia and esporte see all events
+  if (userRole === 'admin' || userRole === 'tecnologia' || userRole === 'esporte') {
     return await db.select()
       .from(events)
       .where(eq(events.active, true))

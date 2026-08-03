@@ -871,12 +871,14 @@ export const appRouter = router({
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       let collaborators: any[] = [];
 
-      if (role === 'admin' || role === 'tecnologia') {
-        // Admin and tecnologia see all data
+      if (role === 'admin' || role === 'tecnologia' || role === 'esporte') {
+        // Admin, tecnologia and esporte see all events
         events = await db.getAllEvents();
-        collaborators = await db.getAllCollaborators();
-      } else if (role === 'fornecedor' || role === 'esporte') {
-        // Supplier/esporte sees only their linked events and their collaborators
+        collaborators = role === 'esporte'
+          ? await db.getCollaboratorsByCreatedByRoles(['esporte', 'admin'])
+          : await db.getAllCollaborators();
+      } else if (role === 'fornecedor') {
+        // Supplier sees only their linked events and their collaborators
         events = await db.getAccessibleEvents(ctx.user.id, false, { role, supplierId });
         collaborators = supplierId
           ? await db.getCollaboratorsBySupplier(supplierId)
