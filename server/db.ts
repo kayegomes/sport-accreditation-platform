@@ -1077,6 +1077,22 @@ export async function updateEventVehicle(id: number, data: Partial<InsertEventVe
   await db.update(eventVehicles).set(data).where(eq(eventVehicles.id, id));
 }
 
+export async function getEventVehicleById(id: number) {
+  const db = await getDb();
+  if (!db) return null;
+  const rows = await db.select({
+    id: eventVehicles.id,
+    eventId: eventVehicles.eventId,
+    vehicleId: eventVehicles.vehicleId,
+    supplierId: vehicles.supplierId,
+  })
+    .from(eventVehicles)
+    .innerJoin(vehicles, eq(eventVehicles.vehicleId, vehicles.id))
+    .where(eq(eventVehicles.id, id))
+    .limit(1);
+  return rows[0] ?? null;
+}
+
 export async function removeVehicleFromEvent(id: number) {
   const db = await getDb();
   if (!db) throw new Error("Database not available");

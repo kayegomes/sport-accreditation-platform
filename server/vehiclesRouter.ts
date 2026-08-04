@@ -8,6 +8,7 @@ import {
   updateVehicle,
   deleteVehicle,
   getEventVehicles,
+  getEventVehicleById,
   addVehicleToEvent,
   updateEventVehicle,
   removeVehicleFromEvent,
@@ -192,8 +193,14 @@ export const vehiclesRouter = router({
   // List vehicles in an event
   listByEvent: protectedProcedure
     .input(z.object({ eventId: z.number() }))
-    .query(async ({ input }) => {
-      return await getEventVehicles(input.eventId);
+    .query(async ({ ctx, input }) => {
+      const { user } = ctx;
+      const allVehicles = await getEventVehicles(input.eventId);
+      // Fornecedor só vê os veículos do próprio fornecedor vinculados ao evento
+      if (user.role === "fornecedor") {
+        return allVehicles.filter((v: any) => v.supplierId === user.supplierId);
+      }
+      return allVehicles;
     }),
 
   // Add vehicle to event
@@ -283,6 +290,14 @@ export const vehiclesRouter = router({
     .mutation(async ({ ctx, input }) => {
       const { user } = ctx;
       if (user.role === "consulta") throw new TRPCError({ code: "FORBIDDEN" });
+
+      // Fornecedor só pode remover veículos do próprio fornecedor
+      if (user.role === "fornecedor") {
+        const ev = await getEventVehicleById(input.id);
+        if (!ev || ev.supplierId !== user.supplierId) {
+          throw new TRPCError({ code: "FORBIDDEN", message: "Você não pode remover veículos de outros fornecedores" });
+        }
+      }
 
       await removeVehicleFromEvent(input.id);
 
