@@ -526,14 +526,6 @@ export const batchImportRouter = router({
 
         for (const row of data) {
           try {
-            // Check if CPF already exists
-            const existing = await db.getCollaboratorByCPF(row.cpf);
-            if (existing) {
-              errorCount++;
-              importErrors.push({ cpf: row.cpf, error: 'CPF já cadastrado' });
-              continue;
-            }
-
             // Resolve supplierId: use supplierName from row if provided, else fall back to batchImport.supplierId
             let resolvedSupplierId = batchImport.supplierId;
             const rowSupplierName = row.supplierName as string | undefined;
@@ -554,7 +546,34 @@ export const batchImportRouter = router({
               if (found) resolvedJobFunctionId = found.id;
             }
 
-            // Create collaborator — preserve createdBy/createdByRole for visibility rules
+            // Check if CPF already exists (including inactive records)
+            const existing = await db.getCollaboratorByCPF(row.cpf);
+            if (existing) {
+              if (existing.active) {
+                // Active record with same CPF — skip with error
+                errorCount++;
+                importErrors.push({ cpf: row.cpf, error: 'CPF já cadastrado' });
+                continue;
+              } else {
+                // Inactive record — reactivate and update data
+                await db.updateCollaborator(existing.id, {
+                  supplierId: resolvedSupplierId,
+                  name: row.name,
+                  email: row.email,
+                  phone: row.phone,
+                  vehicleInfo: row.vehicleInfo,
+                  access: row.access,
+                  defaultJobFunctionId: resolvedJobFunctionId,
+                  active: true,
+                  createdBy: ctx.user.id,
+                  createdByRole: ctx.user.role,
+                });
+                successCount++;
+                continue;
+              }
+            }
+
+            // Create new collaborator — preserve createdBy/createdByRole for visibility rules
             await db.createCollaborator({
               supplierId: resolvedSupplierId,
               name: row.name,
