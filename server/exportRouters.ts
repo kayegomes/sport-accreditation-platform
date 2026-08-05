@@ -290,7 +290,8 @@ export const exportRouter = router({
       const { url, fileKey, fileName } = await generateAccreditationsExcel(
         enrichedData,
         event.name,
-        vehicleData
+        vehicleData,
+        (event as any).confronto || undefined
       );
 
       // Save export record
@@ -409,7 +410,8 @@ export const exportRouter = router({
       const { url, fileKey, fileName } = await generateAccreditationsExcel(
         enrichedData,
         event.name,
-        vehicleData
+        vehicleData,
+        (event as any).confronto || undefined
       );
 
       await db.createExport({

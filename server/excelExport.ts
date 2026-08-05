@@ -126,7 +126,8 @@ export async function generateCollaboratorsExcel(
 export async function generateAccreditationsExcel(
   accreditations: AccreditationExportData[],
   eventName: string,
-  vehicles?: VehicleExportData[]
+  vehicles?: VehicleExportData[],
+  confronto?: string
 ): Promise<{ url: string; fileKey: string; fileName: string }> {
   const { readFileSync, existsSync } = await import('fs');
   const workbook = new ExcelJS.Workbook();
@@ -355,8 +356,8 @@ export async function generateAccreditationsExcel(
   const buffer = await workbook.xlsx.writeBuffer();
 
   // Upload to S3
-  const timestamp = Date.now();
-  const fileName = `credenciamentos_${eventName.replace(/\s+/g, '_')}_${timestamp}.xlsx`;
+  const label = (confronto || eventName).replace(/\s+/g, '_').replace(/[^a-zA-Z0-9_\-]/g, '');
+  const fileName = `credenciamentos_${label}.xlsx`;
   const fileKey = `exports/${fileName}`;
 
   const { url } = await storagePut(fileKey, buffer as any, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
