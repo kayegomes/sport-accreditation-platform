@@ -2,6 +2,20 @@ import { cn } from "@/lib/utils";
 import { AlertTriangle, RotateCcw } from "lucide-react";
 import { Component, ReactNode } from "react";
 
+// DOM errors thrown by Radix UI portals (Select/Popover inside Dialog) on mobile.
+// These are cosmetic — the mutation already succeeded — so we reset silently.
+const RADIX_DOM_ERROR_PATTERNS = [
+  "insertBefore",
+  "removeChild",
+  "NotFoundError",
+  "HierarchyRequestError",
+];
+
+function isRadixDomError(error: Error): boolean {
+  const msg = error?.message || "";
+  return RADIX_DOM_ERROR_PATTERNS.some((p) => msg.includes(p));
+}
+
 interface Props {
   children: ReactNode;
 }
@@ -18,7 +32,18 @@ class ErrorBoundary extends Component<Props, State> {
   }
 
   static getDerivedStateFromError(error: Error): State {
+    // Silently swallow Radix portal DOM errors — they don't affect functionality
+    if (isRadixDomError(error)) {
+      return { hasError: false, error: null };
+    }
     return { hasError: true, error };
+  }
+
+  componentDidCatch(error: Error) {
+    // Auto-reset for Radix DOM errors so the UI recovers without user action
+    if (isRadixDomError(error)) {
+      this.setState({ hasError: false, error: null });
+    }
   }
 
   render() {
