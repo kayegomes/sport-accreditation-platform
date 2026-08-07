@@ -950,6 +950,7 @@ export const appRouter = router({
     update: adminProcedure
       .input(z.object({
         userId: z.number(),
+        name: z.string().min(1).optional(),
         role: z.enum(['admin', 'tecnologia', 'fornecedor', 'esporte', 'consulta']).optional(),
         supplierId: z.number().nullable().optional(),
         active: z.boolean().optional(),

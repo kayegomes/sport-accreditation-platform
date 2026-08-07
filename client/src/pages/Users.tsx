@@ -51,6 +51,7 @@ export default function UsersPage() {
   const [editRole, setEditRole] = useState<"admin" | "tecnologia" | "fornecedor" | "esporte" | "consulta">("fornecedor");
   const [editSupplierId, setEditSupplierId] = useState<string>("");
   const [editActive, setEditActive] = useState(true);
+  const [editName, setEditName] = useState("");
   // Create user state
   const [showCreateDialog, setShowCreateDialog] = useState(false);
   const [newName, setNewName] = useState("");
@@ -101,12 +102,14 @@ export default function UsersPage() {
     setEditRole(u.role);
     setEditSupplierId(u.supplierId?.toString() ?? "NONE");
     setEditActive(u.active);
+    setEditName(u.name ?? "");
   };
 
   const handleSave = () => {
     if (!editingUser) return;
     updateUser.mutate({
       userId: editingUser.id,
+      name: editName.trim() || undefined,
       role: editRole,
       supplierId: editSupplierId === "NONE" ? null : Number(editSupplierId),
       active: editActive,
@@ -322,6 +325,15 @@ export default function UsersPage() {
           </DialogHeader>
 
           <div className="space-y-4">
+            <div className="space-y-2">
+              <Label>Nome</Label>
+              <Input
+                value={editName}
+                onChange={(e) => setEditName(e.target.value)}
+                placeholder="Nome do usuário"
+              />
+            </div>
+
             <div className="space-y-2">
               <Label>Perfil de Acesso</Label>
               <Select value={editRole} onValueChange={(v) => setEditRole(v as typeof editRole)}>
