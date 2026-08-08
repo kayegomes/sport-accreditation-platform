@@ -277,7 +277,7 @@ export function EventForm({ open, onOpenChange, event }: EventFormProps) {
                 name="registrationDeadline"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Prazo de Cadastro *</FormLabel>
+                    <FormLabel>Envio do Alerta *</FormLabel>
                     <FormControl>
                       <Input type="date" {...field} />
                     </FormControl>

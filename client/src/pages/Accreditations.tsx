@@ -157,10 +157,10 @@ export default function Accreditations() {
   const isRegistrationClosed = useMemo(() => {
     if (!selectedEvent) return false;
     const now = new Date();
-    // Use toDateString to get YYYY-MM-DD without UTC offset, then parse at end of day
-    const deadlineStr = toDateString(selectedEvent.registrationDeadline);
-    const deadline = new Date(deadlineStr + 'T23:59:59');
-    return now > deadline || selectedEvent.status !== "aberto";
+    // Fechamento ocorre no D-3 às 17h (credentialReleaseDate)
+    const closingStr = toDateString((selectedEvent as any).credentialReleaseDate ?? selectedEvent.registrationDeadline);
+    const closingDeadline = new Date(closingStr + 'T17:00:00');
+    return now > closingDeadline || selectedEvent.status !== "aberto";
   }, [selectedEvent]);
 
   // Admin can always act; others are blocked after deadline
@@ -217,7 +217,7 @@ export default function Accreditations() {
   const handleCredential = () => {
     if (!selectedEventId || selectedCollaborators.length === 0) return;
     if (!canAction) {
-      toast.error("O prazo de cadastro para este evento já encerrou.");
+      toast.error("O prazo de credenciamento para este evento já encerrou (D-3 às 17h).");
       return;
     }
     setShowConfirmDialog(true);
@@ -327,9 +327,8 @@ export default function Accreditations() {
               </SelectTrigger>
               <SelectContent>
                 {events?.filter(e => e.active).map(event => {
-                  const deadline = new Date(toDateString(event.registrationDeadline) + 'T23:59:59');
-                  deadline.setHours(23, 59, 59, 999);
-                  const closed = new Date() > deadline || event.status !== "aberto";
+                  const closingStr = toDateString((event as any).credentialReleaseDate ?? event.registrationDeadline);
+                  const closed = new Date() > new Date(closingStr + 'T17:00:00') || event.status !== "aberto";
                   return (
                     <SelectItem key={event.id} value={event.id.toString()}>
                       <div className="flex items-center gap-2">
@@ -351,8 +350,8 @@ export default function Accreditations() {
               <Alert variant="destructive">
                 <AlertCircle className="h-4 w-4" />
                 <AlertDescription>
-                  O prazo de cadastro para este evento encerrou em{" "}
-                  {formatDate(selectedEvent?.registrationDeadline)}.
+                  O envio do alerta para este evento encerrou em{" "}
+                  {formatDate((selectedEvent as any)?.credentialReleaseDate ?? selectedEvent?.registrationDeadline)} às 17h.
                   {user?.role === "admin"
                     ? " Como administrador, você ainda pode realizar alterações."
                     : " Somente administradores podem realizar novos credenciamentos agora."}
