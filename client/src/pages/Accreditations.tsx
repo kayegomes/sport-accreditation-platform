@@ -330,12 +330,16 @@ export default function Accreditations() {
                   const closingStr = toDateString((event as any).credentialReleaseDate ?? event.registrationDeadline);
                   const closed = new Date() > new Date(closingStr + 'T17:00:00') || event.status !== "aberto";
                   return (
-                    <SelectItem key={event.id} value={event.id.toString()}>
-                      <div className="flex items-center gap-2">
-                        <span>{event.confronto || event.name} — {formatDate(event.eventDate)}</span>
-                        {closed && <Badge variant="secondary" className="text-[10px] h-4 ml-1">Prazo Encerrado</Badge>}
-                      </div>
-                    </SelectItem>
+                   <SelectItem key={event.id} value={event.id.toString()}>
+                     <div className="flex items-center gap-2">
+                        <span>
+                          {event.name}
+                          {event.confronto && <span className="text-muted-foreground"> · {event.confronto}</span>}
+                          {" — "}{formatDate(event.eventDate)}
+                        </span>
+                       {closed && <Badge variant="secondary" className="text-[10px] h-4 ml-1">Prazo Encerrado</Badge>}
+                     </div>
+                   </SelectItem>
                   );
                 })}
               </SelectContent>
