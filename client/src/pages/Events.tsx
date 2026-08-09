@@ -5,9 +5,13 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Plus, Edit, Trash2, RotateCcw, Upload, FileSpreadsheet, Download, CheckCircle, AlertTriangle, Calendar, Search, X } from "lucide-react";
+import { FileDown } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { toast } from "sonner";
 import { EventForm } from "@/components/EventForm";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from "@/components/ui/dialog";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Label } from "@/components/ui/label";
 
 type FilterType = "todos" | "ativos" | "concluidos";
 
@@ -49,6 +53,26 @@ export default function Events() {
   const [dateFrom, setDateFrom] = useState("");
   const [dateTo, setDateTo] = useState("");
   const utils = trpc.useUtils();
+
+  // Export state
+  const [exportEventId, setExportEventId] = useState<number | null>(null);
+  const [exportStatusFilter, setExportStatusFilter] = useState<("aprovado" | "credenciado" | "pendente" | "rejeitado")[]>(["aprovado", "credenciado"]);
+  const toggleExportStatus = (status: "aprovado" | "credenciado" | "pendente" | "rejeitado") => {
+    setExportStatusFilter(prev =>
+      prev.includes(status) ? prev.filter(s => s !== status) : [...prev, status]
+    );
+  };
+  const exportEventFull = trpc.exports.exportEventFull.useMutation({
+    onSuccess: (data) => {
+      toast.success(`Exportação gerada! ${data.totalExported} registro(s).`);
+      window.open(data.url, "_blank");
+      setExportEventId(null);
+    },
+    onError: (err) => toast.error(err.message || "Erro ao exportar"),
+  });
+
+  // Perfis com permissão de exportação
+  const canExport = user?.role === "admin" || user?.role === "tecnologia" || user?.role === "esporte";
 
   // Batch import state
   const [batchImportOpen, setBatchImportOpen] = useState(false);
@@ -426,6 +450,17 @@ export default function Events() {
                         <Trash2 className="mr-2 h-4 w-4" />
                         Excluir
                       </Button>
+                      {canExport && (
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => setExportEventId(event.id)}
+                          disabled={exportEventFull.isPending}
+                        >
+                          <FileDown className="mr-2 h-4 w-4" />
+                          Exportar
+                        </Button>
+                      )}
                     </div>
                   )}
                   <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm">
@@ -664,6 +699,42 @@ export default function Events() {
           </div>
         </div>
       )}
+      {/* Export Dialog */}
+      <Dialog open={!!exportEventId} onOpenChange={(open) => !open && setExportEventId(null)}>
+        <DialogContent className="max-w-sm">
+          <DialogHeader>
+            <DialogTitle>Exportar Credenciamentos</DialogTitle>
+            <DialogDescription>Selecione os status que deseja incluir na exportação.</DialogDescription>
+          </DialogHeader>
+          <div className="space-y-3 py-2">
+            {[
+              { value: "aprovado" as const, label: "Aprovado" },
+              { value: "credenciado" as const, label: "Credenciado" },
+            ].map(opt => (
+              <div key={opt.value} className="flex items-center gap-2">
+                <Checkbox
+                  id={`exp-status-${opt.value}`}
+                  checked={exportStatusFilter.includes(opt.value)}
+                  onCheckedChange={() => toggleExportStatus(opt.value)}
+                />
+                <Label htmlFor={`exp-status-${opt.value}`}>{opt.label}</Label>
+              </div>
+            ))}
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setExportEventId(null)}>Cancelar</Button>
+            <Button
+              disabled={exportEventFull.isPending || exportStatusFilter.length === 0}
+              onClick={() => {
+                if (!exportEventId) return;
+                exportEventFull.mutate({ eventId: exportEventId, statusFilter: exportStatusFilter });
+              }}
+            >
+              {exportEventFull.isPending ? "Exportando..." : "Exportar"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
