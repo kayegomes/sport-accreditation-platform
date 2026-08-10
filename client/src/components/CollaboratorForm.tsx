@@ -42,7 +42,7 @@ const createCollaboratorSchema = z.object({
   phone: z.string().optional().or(z.literal("")),
   jobFunctionId: z.number().optional(),
   vehicleInfo: z.string().optional(),
-  access: z.string().optional(),
+  access: z.string().min(1, "Selecione a área de acesso"),
   photo: z.string().optional(),
 });
 
@@ -381,7 +381,7 @@ export function CollaboratorForm({ open, onOpenChange, collaborator }: Collabora
               name="access"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Acesso</FormLabel>
+                  <FormLabel>Acesso *</FormLabel>
                   <Select
                     onValueChange={field.onChange}
                     value={field.value || ""}
