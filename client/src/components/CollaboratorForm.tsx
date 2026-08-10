@@ -326,7 +326,26 @@ export function CollaboratorForm({ open, onOpenChange, collaborator }: Collabora
                   <FormItem>
                     <FormLabel>Telefone</FormLabel>
                     <FormControl>
-                      <Input placeholder="11999999999" {...field} />
+                      <Input
+                        placeholder="(11) 99999-9999"
+                        {...field}
+                        value={field.value || ""}
+                        onChange={(e) => {
+                          // Máscara: (XX) XXXXX-XXXX ou (XX) XXXX-XXXX
+                          const digits = e.target.value.replace(/\D/g, "").slice(0, 11);
+                          let masked = digits;
+                          if (digits.length > 10) {
+                            masked = `(${digits.slice(0,2)}) ${digits.slice(2,7)}-${digits.slice(7,11)}`;
+                          } else if (digits.length > 6) {
+                            masked = `(${digits.slice(0,2)}) ${digits.slice(2,6)}-${digits.slice(6,10)}`;
+                          } else if (digits.length > 2) {
+                            masked = `(${digits.slice(0,2)}) ${digits.slice(2)}`;
+                          } else if (digits.length > 0) {
+                            masked = `(${digits}`;
+                          }
+                          field.onChange(masked);
+                        }}
+                      />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
