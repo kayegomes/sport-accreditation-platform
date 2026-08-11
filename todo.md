@@ -674,3 +674,10 @@
 
 ## Ajuste: Lista de Eventos em Acesso a Eventos
 - [x] Exibir na seleção apenas eventos com data de realização a partir de hoje
+
+## Preparação: Hospedagem Externa com Docker
+- [x] Auditar variáveis de ambiente e dependências necessárias fora da plataforma atual
+- [x] Criar Dockerfile de produção para aplicação Node.js
+- [x] Criar guia de implantação externa e arquivo de variáveis de exemplo
+- [x] Criar testes do adaptador de armazenamento S3 externo
+- [x] Validar a compilação de produção antes da entrega

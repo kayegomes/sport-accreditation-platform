@@ -69,8 +69,10 @@ async function startServer() {
 
   server.listen(port, () => {
     console.log(`Server running on http://localhost:${port}/`);
-    // Start background cron jobs after server is ready
-    startCronJobs();
+    // Em hospedagem com múltiplas réplicas, habilite o agendador somente em uma instância.
+    if (process.env.ENABLE_CRON_JOBS !== "false") {
+      startCronJobs();
+    }
   });
 }
 

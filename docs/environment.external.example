@@ -1,0 +1,26 @@
+# Copie estes valores para o gerenciador de segredos da plataforma externa.
+# Não armazene credenciais reais neste arquivo ou no repositório.
+
+NODE_ENV=production
+PORT=3000
+JWT_SECRET=gere-uma-chave-aleatoria-longa-com-no-minimo-32-caracteres
+
+# Banco MySQL ou TiDB
+DATABASE_URL=mysql://usuario:senha@host:3306/sportv_credenciamento
+
+# E-mail transacional
+RESEND_API_KEY=re_xxxxxxxxxxxxxxxxx
+
+# Armazenamento S3/R2/MinIO
+STORAGE_PROVIDER=s3
+S3_BUCKET=nome-do-bucket
+S3_REGION=us-east-1
+S3_ENDPOINT=
+S3_FORCE_PATH_STYLE=false
+AWS_ACCESS_KEY_ID=
+AWS_SECRET_ACCESS_KEY=
+S3_PUBLIC_BASE_URL=
+S3_SIGNED_URL_TTL_SECONDS=3600
+
+# Habilite em somente uma instância para evitar alertas duplicados.
+ENABLE_CRON_JOBS=true
