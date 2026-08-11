@@ -36,6 +36,18 @@ import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { formatDate } from "@/lib/dateUtils";
 
+function isTodayOrFuture(eventDate: string | Date | null | undefined): boolean {
+  if (!eventDate) return false;
+
+  const eventDateString = eventDate instanceof Date
+    ? eventDate.toISOString().slice(0, 10)
+    : eventDate.slice(0, 10);
+  const now = new Date();
+  const todayString = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+
+  return eventDateString >= todayString;
+}
+
 export default function EventAccess() {
   const { user, loading: authLoading } = useAuth();
   const [selectedEventId, setSelectedEventId] = useState<number | null>(null);
@@ -205,7 +217,7 @@ export default function EventAccess() {
               <SelectValue placeholder="Selecione um evento" />
             </SelectTrigger>
             <SelectContent>
-              {events?.map((event) => (
+              {events?.filter((event) => isTodayOrFuture(event.eventDate)).map((event) => (
                 <SelectItem key={event.id} value={event.id.toString()}>
                   {event.confronto ? `${event.confronto} — ` : ""}{event.name}
                   {event.eventDate

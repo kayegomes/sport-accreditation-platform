@@ -671,3 +671,6 @@
 - [x] Remover procedures/lógica de aprovação do backend (routers.ts)
 - [x] Atualizar procedure de criação de credenciamento para gravar status "aprovado" diretamente
 - [x] Remover filtros/abas de "pendente" e "aprovação" da tela de credenciamentos
+
+## Ajuste: Lista de Eventos em Acesso a Eventos
+- [x] Exibir na seleção apenas eventos com data de realização a partir de hoje
