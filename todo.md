@@ -681,3 +681,9 @@
 - [x] Criar guia de implantação externa e arquivo de variáveis de exemplo
 - [x] Criar testes do adaptador de armazenamento S3 externo
 - [x] Validar a compilação de produção antes da entrega
+
+## Correção: CPF Duplicado sem Visibilidade para Fornecedor
+- [x] Auditar a validação de CPF na criação manual e na importação por fornecedor
+- [ ] Ajustar a regra para evitar bloqueio indevido quando o CPF pertence a outro fornecedor
+- [ ] Cobrir os cenários de CPF entre fornecedores com testes automatizados
+- [x] Reativar e atualizar no cadastro manual o colaborador inativo que tenha o mesmo CPF

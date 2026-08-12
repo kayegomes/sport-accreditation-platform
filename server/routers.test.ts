@@ -1,6 +1,7 @@
 import { describe, expect, it, beforeEach } from "vitest";
 import { appRouter } from "./routers";
 import type { TrpcContext } from "./_core/context";
+import * as db from "./db";
 
 // Mock authenticated user contexts
 function createAdminContext(): TrpcContext {
@@ -323,6 +324,39 @@ describe("Collaborators", () => {
         phone: "11777777777",
       })
     ).rejects.toThrow("CPF já cadastrado");
+  });
+
+  it("should reactivate an inactive collaborator with the same CPF", async () => {
+    const ctx = createFornecedorContext();
+    const caller = appRouter.createCaller(ctx);
+    const ts = Date.now() + 200000;
+    const uniqueCpf = `${ts}`.slice(-11).padStart(11, "0");
+
+    const created = await caller.collaborators.create({
+      name: "Cadastro Inativo",
+      cpf: uniqueCpf,
+      email: `inativo${ts}@example.com`,
+      phone: "11999999999",
+    });
+    await db.updateCollaborator(created.id, { active: false });
+
+    const result = await caller.collaborators.create({
+      name: "Cadastro Reativado",
+      cpf: uniqueCpf,
+      email: `reativado${ts}@example.com`,
+      phone: "11888888888",
+    });
+
+    const collaborator = await db.getCollaboratorByCPF(uniqueCpf);
+    expect(result).toMatchObject({ success: true, id: created.id, reactivated: true });
+    expect(collaborator).toMatchObject({
+      id: created.id,
+      name: "Cadastro Reativado",
+      active: true,
+      supplierId: 1,
+      createdBy: 2,
+      createdByRole: "fornecedor",
+    });
   });
 });
 

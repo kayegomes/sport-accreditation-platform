@@ -580,10 +580,29 @@ export const appRouter = router({
           throw new TRPCError({ code: 'BAD_REQUEST', message: 'Fornecedor é obrigatório' });
         }
         
-        // Check for duplicate CPF
+        // CPF ativo permanece único no sistema. Um cadastro inativo é reativado
+        // para evitar que registros ocultos bloqueiem uma nova inclusão manual.
         const existing = await db.getCollaboratorByCPF(input.cpf);
         if (existing) {
-          throw new TRPCError({ code: 'CONFLICT', message: 'CPF já cadastrado' });
+          if (existing.active) {
+            throw new TRPCError({ code: 'CONFLICT', message: 'CPF já cadastrado' });
+          }
+
+          await db.updateCollaborator(existing.id, {
+            ...input,
+            supplierId,
+            active: true,
+            createdByRole: ctx.user.role,
+            createdBy: ctx.user.id,
+          });
+
+          await logAction(ctx.user.id, ctx.user.name, 'UPDATE', 'COLLABORATOR', existing.id, {
+            ...input,
+            supplierId,
+            reactivated: true,
+          }, ctx.req);
+
+          return { success: true, id: existing.id, reactivated: true };
         }
         
         const result = await db.createCollaborator({
