@@ -687,3 +687,7 @@
 - [ ] Ajustar a regra para evitar bloqueio indevido quando o CPF pertence a outro fornecedor
 - [ ] Cobrir os cenários de CPF entre fornecedores com testes automatizados
 - [x] Reativar e atualizar no cadastro manual o colaborador inativo que tenha o mesmo CPF
+
+## Contingência: Hospedagem e Backup Externos
+- [x] Pesquisar plataformas de hospedagem temporária compatíveis com Docker
+- [x] Documentar procedimento de backup verificável de código, banco de dados e arquivos
