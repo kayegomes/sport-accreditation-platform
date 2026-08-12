@@ -696,3 +696,6 @@
 - [x] Gerar arquivo compactado do código versionado
 - [x] Gerar dump completo e comprimido do banco de dados
 - [x] Validar checksums e disponibilizar os arquivos para download
+
+## Sincronização: GitHub
+- [ ] Enviar a versão atual do projeto para kayegomes/sport-accreditation-platform
